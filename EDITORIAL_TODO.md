@@ -6,6 +6,7 @@ Questions only Michael can answer. Each one is an invisible `<!-- TODO(michael):
 
 | Slug | Line | Type | Question |
 |---|---|---|---|
+| `article/align-data-to-existing-processes` | 146 | EXPERIENCE | A time you put data into an existing process (meeting, spreadsheet, ticket queue, CRM field) instead of building something new, or a new dashboard or review that died. What was the process, and what happened to adoption? |
 | `article/agent-harness-for-data-engineering` | 195 | EXPERIENCE | Have you run an agent against a real pipeline? What did it catch, what scared you? |
 | `article/call-your-shot-feedback-loops` | 92 | EXPERIENCE | A time you (or a team) wrote a prediction down and missed. What was predicted, the actual result, and what you learned? |
 | `article/cdc-requires-roi-to-be-taken-seriously` | 93 | EXPERIENCE | A real CDC proposal you saw funded or killed, and the number that decided it. |
@@ -28,7 +29,7 @@ Questions only Michael can answer. Each one is an invisible `<!-- TODO(michael):
 | `article/write-for-the-executive-survive-the-analyst` | 16 | EXPERIENCE | A real exec readout where a reviewer found a hole (or didn't). Anonymized numbers. |
 | `page: index` | 47 | EXPERIENCE | Senior Staff data scientist; what you've built, in one line (for the hero). |
 
-Total: 21 (12 EXPERIENCE, 9 SOURCE).
+Total: 22 (13 EXPERIENCE, 9 SOURCE).
 
 ## Site-wide decisions
 
