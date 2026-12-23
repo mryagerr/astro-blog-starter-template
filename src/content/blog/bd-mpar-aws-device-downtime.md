@@ -80,5 +80,5 @@ That's the bar. Not whether the model is statistically significant. Whether the 
 ---
 
 **Further reading:**
-- [Low-Hanging Data Sources for Stock Prediction](/article/low-hanging-data-sources-for-stock-prediction/) — more work from the same author, applying a similar data-driven approach to financial markets.
+- [Can Reddit Predict Stock Moves?](/article/stock-trader-project-writeup/) — another project by the same author: a stock prediction model, what went wrong with it, and how to test one properly.
 - Original article: *Reducing Device Downtime Using Actionable Intelligence on AWS* — Petrillo, Dattoli & McCallion, AWS Industries Blog, May 2022.

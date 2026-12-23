@@ -1,265 +1,225 @@
 ---
 title: 'Building Your First Data Pipeline'
-description: 'Combine data collection, cleaning, and storage into a repeatable automated workflow that keeps your data fresh and organized.'
+description: 'Working Python for extract, transform and load, plus the three decisions that turn a script into a pipeline: where it runs, what starts it, and where the data lands.'
 pubDate: 'Mar 24 2026'
+updatedDate: 'Dec 23 2026'
 heroImage: '/blog-pipeline.png'
 difficulty: 'high'
 tags: ['pipelines']
 ---
 
-A data pipeline is a sequence of steps that moves data from a source to a destination in a repeatable, automated way. At its simplest, it's just a script you can run on a schedule. This article shows how to combine the techniques from earlier articles in this series into a working end-to-end pipeline.
-
-## The Anatomy of a Pipeline
-
-Every pipeline has the same three stages:
+"Build a data pipeline" sounds like it needs a platform team and a budget. It doesn't. A pipeline is three stages of code plus three decisions about where that code lives:
 
 ```
-[Source] → Extract → Transform → Load → [Destination]
+SCHEDULER  ──▶  COMPUTE                            ──▶  STORAGE
+"run at 6am"    Extract ──▶ Transform ──▶ Load          raw + clean
 ```
 
-This pattern is called **ETL** (Extract, Transform, Load). You may also see **ELT** (Extract, Load, Transform) where raw data is loaded first and transformed in the database — both are valid.
+The stages do the work. The decisions make it a pipeline rather than a script someone has to remember to run. This guide builds the code first, then makes each decision with the smallest tool that works.
 
-For our purposes:
+## The Three Stages
 
 | Stage | What Happens |
 |-------|-------------|
 | **Extract** | Pull data from the source (API, file, database) |
-| **Transform** | Clean, normalize, and reshape the data |
-| **Load** | Write to the destination (database, file, warehouse) |
+| **Transform** | Clean, reshape, deduplicate and validate it |
+| **Load** | Write it to the destination (database, file, warehouse) |
+
+This is **ETL**. Load the raw data first and transform it inside the database, and the same three verbs become ELT. [ETL vs ELT](/article/etl-vs-elt/) covers when each one fits.
 
 ## Project Structure
-
-A clean folder layout makes pipelines easier to maintain:
 
 ```
 project/
 ├── data/
-│   ├── raw/        # unmodified source data
-│   └── clean/      # transformed output
+│   ├── raw/           # exactly what the source returned, never edited
+│   ├── clean/         # transformed output
+│   └── journal.db     # where the clean data is loaded
 ├── pipeline/
-│   ├── extract.py  # source-specific fetching code
-│   ├── transform.py# cleaning and reshaping
-│   └── load.py     # writing to destination
-├── run.py          # entry point that runs all stages
-└── .env            # API keys and config (never commit this)
+│   ├── __init__.py
+│   ├── extract.py     # fetches from the source
+│   ├── transform.py   # cleans and reshapes
+│   ├── load.py        # writes to the destination
+│   └── incremental.py # added later: fetch only what's new
+├── logs/
+├── run.py             # runs the stages in order
+├── requirements.txt   # pandas, requests
+└── .env               # API keys (never commit this)
 ```
-
-Keeping raw data separate from clean data is important: it means you can re-run the transform step without re-fetching everything.
 
 ## Step 1: Extract
 
-The extract stage pulls data and saves it as raw files without modifying it.
+The extract stage saves what the source returns, unmodified. Transformation logic changes as you learn more about the data, and a raw copy means you can re-run a fixed transform without fetching everything again.
 
 ```python
 # pipeline/extract.py
-import os
 import json
+import os
 import time
+from pathlib import Path
+
 import requests
 
 API_BASE = "https://api.example.com"
-API_KEY  = os.environ["EXAMPLE_API_KEY"]
-HEADERS  = {"Authorization": f"Bearer {API_KEY}"}
+HEADERS = {"Authorization": f"Bearer {os.environ['EXAMPLE_API_KEY']}"}
+PAGE_SIZE = 100
 
-def fetch_users(output_path="data/raw/users.json"):
-    records = []
-    page = 1
-
+def fetch_all(endpoint, **filters):
+    """Return every record from a paginated endpoint."""
+    records, page = [], 1
     while True:
         resp = requests.get(
-            f"{API_BASE}/users",
+            f"{API_BASE}/{endpoint}",
             headers=HEADERS,
-            params={"page": page, "per_page": 100},
+            params={**filters, "page": page, "per_page": PAGE_SIZE},
+            timeout=30,
         )
         resp.raise_for_status()
-        data = resp.json()
-
-        batch = data.get("results", [])
+        batch = resp.json()["results"]
         records.extend(batch)
-        print(f"  Extract: page {page}, {len(batch)} users")
-
-        if len(batch) < 100:
-            break
+        if len(batch) < PAGE_SIZE:
+            return records
         page += 1
         time.sleep(0.2)
 
-    os.makedirs(os.path.dirname(output_path), exist_ok=True)
-    with open(output_path, "w") as f:
-        json.dump(records, f, indent=2)
-
-    print(f"Extracted {len(records)} users → {output_path}")
-    return output_path
+def extract_users(raw_path="data/raw/users.json"):
+    records = fetch_all("users")
+    Path(raw_path).parent.mkdir(parents=True, exist_ok=True)
+    Path(raw_path).write_text(json.dumps(records, indent=2))
+    print(f"Extracted {len(records)} users → {raw_path}")
+    return raw_path
 ```
 
-## Step 2: Transform
+The `timeout` matters: without it, a server that stops responding hangs the pipeline forever.
 
-The transform stage reads raw data and produces clean data.
+## Step 2: Transform
 
 ```python
 # pipeline/transform.py
 import json
+from pathlib import Path
+
 import pandas as pd
 
-def transform_users(raw_path="data/raw/users.json",
-                    clean_path="data/clean/users.csv"):
-    with open(raw_path) as f:
-        records = json.load(f)
-
-    df = pd.DataFrame(records)
-
-    # Normalize column names
+def transform_users(raw_path, clean_path="data/clean/users.csv"):
+    df = pd.DataFrame(json.loads(Path(raw_path).read_text()))
     df.columns = df.columns.str.lower().str.replace(" ", "_")
 
-    # Drop rows without required fields
-    df = df.dropna(subset=["id", "email"])
+    # Rows without an id or email can't be used. The gaps also turned the
+    # ids into floats, so turn them back into integers.
+    df = df.dropna(subset=["id", "email"]).astype({"id": "int64"})
 
-    # Clean strings
     df["email"] = df["email"].str.strip().str.lower()
-    df["name"]  = df["name"].str.strip().str.title()
+    df["name"] = df["name"].str.strip()
+    df["created_at"] = pd.to_datetime(df["created_at"], errors="coerce", utc=True)
 
-    # Parse dates
-    df["created_at"] = pd.to_datetime(df["created_at"], errors="coerce")
-
-    # Deduplicate on email, keep most recent
+    # One row per email, keeping the most recent
     df = df.sort_values("created_at", ascending=False, na_position="last")
-    df = df.drop_duplicates(subset=["email"], keep="first")
+    df = df.drop_duplicates(subset="email")
 
-    # Select and order final columns
-    df = df[["id", "name", "email", "created_at", "status"]]
-
-    import os
-    os.makedirs(os.path.dirname(clean_path), exist_ok=True)
-    df.to_csv(clean_path, index=False)
+    Path(clean_path).parent.mkdir(parents=True, exist_ok=True)
+    df[["id", "name", "email", "created_at", "status"]].to_csv(clean_path, index=False)
     print(f"Transformed {len(df)} users → {clean_path}")
     return clean_path
 ```
 
 ## Step 3: Load
 
-The load stage writes clean data to the destination.
-
 ```python
 # pipeline/load.py
 import sqlite3
+from contextlib import closing
+
 import pandas as pd
 
-def load_users(clean_path="data/clean/users.csv",
-               db_path="data/journal.db"):
-    df = pd.read_csv(clean_path, parse_dates=["created_at"])
-
-    conn = sqlite3.connect(db_path)
-    df.to_sql("users", conn, if_exists="replace", index=False)
-
-    count = conn.execute("SELECT COUNT(*) FROM users").fetchone()[0]
-    conn.close()
-
-    print(f"Loaded {count} users into {db_path}/users")
+def load_users(clean_path, db_path="data/journal.db"):
+    df = pd.read_csv(clean_path)
+    with closing(sqlite3.connect(db_path)) as conn:
+        df.to_sql("users", conn, if_exists="replace", index=False)
+        count = conn.execute("SELECT COUNT(*) FROM users").fetchone()[0]
+    print(f"Loaded {count} users → {db_path}")
 ```
 
-For incremental loads (only new or updated records), use `if_exists="append"` and filter out records that already exist in the database before loading.
+`if_exists="replace"` rebuilds the table on every run. That is the simplest way to make a pipeline **idempotent**: run it twice, and you get the same table, not twice the rows.
 
 ## Step 4: Wire It Together
 
 ```python
 # run.py
-import sys
-from pipeline.extract   import fetch_users
+from pipeline.extract import extract_users
 from pipeline.transform import transform_users
-from pipeline.load      import load_users
+from pipeline.load import load_users
 
 def run():
-    print("=== Data Pipeline: Users ===")
-
-    print("\n[1/3] Extract")
-    raw_path = fetch_users()
-
-    print("\n[2/3] Transform")
+    raw_path = extract_users()
     clean_path = transform_users(raw_path)
-
-    print("\n[3/3] Load")
     load_users(clean_path)
-
-    print("\nDone.")
 
 if __name__ == "__main__":
     run()
 ```
 
-Running the pipeline:
-```bash
-python run.py
 ```
-
-```
-=== Data Pipeline: Users ===
-
-[1/3] Extract
-  Extract: page 1, 100 users
-  Extract: page 2, 100 users
-  Extract: page 3, 47 users
+$ python run.py
 Extracted 247 users → data/raw/users.json
-
-[2/3] Transform
 Transformed 241 users → data/clean/users.csv
-
-[3/3] Load
-Loaded 241 users into data/journal.db/users
-
-Done.
+Loaded 241 users → data/journal.db
 ```
 
-## Adding Error Handling
+There is no `try`/`except` here on purpose. An unhandled error already stops the run, prints a traceback and returns a failing exit code. Catching the error only to print it risks turning a failure into a run that looks fine. Handle an error only when there is something useful to do about it, such as retrying a request or sending an alert.
 
-A pipeline that fails silently is worse than no pipeline. Add basic error handling:
+## Decision 1: Where It Runs
 
-```python
-# run.py
-import traceback
-from pipeline.extract   import fetch_users
-from pipeline.transform import transform_users
-from pipeline.load      import load_users
+A pipeline that only runs on your laptop stops when you close the lid. It needs a designated home: a known place where the work runs every time, whether or not you're logged in.
 
-def run():
-    print("=== Pipeline Start ===")
-    try:
-        raw_path   = fetch_users()
-        clean_path = transform_users(raw_path)
-        load_users(clean_path)
-        print("=== Pipeline Complete ===")
-    except Exception as e:
-        print(f"\nPipeline failed: {e}")
-        traceback.print_exc()
-        return 1
-    return 0
+| Option | Good for | Trade-off |
+|---|---|---|
+| Your own laptop or desktop | First prototype, learning | Stops when the machine sleeps |
+| A small always-on VM | Steady daily jobs | You patch and babysit it |
+| A container (Docker, ECS, Cloud Run) | Reproducible dependencies | You build and store an image |
+| A serverless function (Lambda, Cloud Functions, Workers) | Short, spiky jobs | Time and memory limits, cold starts |
+| A managed runner (GitHub Actions) | Jobs whose code already lives there | Tied to that platform's quotas |
 
-if __name__ == "__main__":
-    raise SystemExit(run())
-```
+Whichever you pick, pin the Python version and the packages (`requirements.txt` or a container image), so the job doesn't break the day a library updates. And size it for the work. Ten thousand rows need a tiny machine. Don't reach for a cluster to move a spreadsheet.
 
-## Scheduling the Pipeline
+For a first real pipeline, a small VM or a scheduled GitHub Actions job is plenty.
 
-### Cron (Linux/macOS)
+## Decision 2: What Starts It
 
-Run daily at 6am:
+### Cron (Linux and macOS)
+
+Cron comes with macOS and most Linux systems. Give it a time pattern and a command, and it runs that command on schedule. Edit the schedule with `crontab -e`, then add one line:
+
 ```bash
-crontab -e
-# Add:
-0 6 * * * /usr/bin/python3 /path/to/project/run.py >> /path/to/logs/pipeline.log 2>&1
+0 6 * * * cd /home/me/project && set -a && . ./.env && .venv/bin/python run.py >> logs/run.log 2>&1
 ```
 
-### Task Scheduler (Windows)
+The five fields in front are minute, hour, day of month, month and day of week, and `*` means "every":
 
-Use `schtasks` or the GUI Task Scheduler to run `python run.py` on a schedule.
+| Pattern | Meaning |
+|---|---|
+| `*/15 * * * *` | Every 15 minutes |
+| `0 * * * *` | Top of every hour |
+| `0 6 * * *` | Every day at 6:00 AM |
+| `0 6 * * 1` | Every Monday at 6:00 AM |
+| `0 0 1 * *` | Midnight on the first of each month |
 
-### GitHub Actions (Cloud)
+The rest of the line is there because of three things that trip people up:
 
-Run on a schedule without a server:
+- **Cron starts in your home directory.** Relative paths like `data/raw` resolve there unless you `cd` into the project first.
+- **Cron has almost no environment.** It doesn't load your shell profile, so your virtual environment isn't active and `EXAMPLE_API_KEY` isn't set. `set -a && . ./.env` loads the keys, and `.venv/bin/python` picks the right Python.
+- **Cron fails quietly.** It tries to email you the output, which goes nowhere on most machines. Send output and errors to a log file instead, and create the `logs/` folder first. If it doesn't exist, the redirect fails and the job never runs.
+
+On Windows, Task Scheduler does the same job.
+
+### GitHub Actions (no server)
+
 ```yaml
 # .github/workflows/pipeline.yml
-name: Data Pipeline
+name: Data pipeline
 on:
   schedule:
-    - cron: '0 6 * * *'  # daily at 6am UTC
+    - cron: '0 6 * * *'  # 6:00 UTC every day
 
 jobs:
   run:
@@ -275,147 +235,95 @@ jobs:
           EXAMPLE_API_KEY: ${{ secrets.EXAMPLE_API_KEY }}
 ```
 
-## Keeping Raw Data
+Two limits to know about. Scheduled runs can be delayed or dropped when GitHub is busy, which is fine for "sometime this morning" and not for "exactly at 6:00." And every run gets a fresh machine that is thrown away afterward, so the SQLite file in this example would vanish. Load into a hosted database instead, or save the files as build artifacts.
 
-Always save the raw response before transforming it. Transformation logic evolves as you learn more about the data — having the raw file means you can re-run a fixed transform without re-fetching from the API.
+## Decision 3: Where the Data Lands
 
-A simple archiving pattern: add a timestamp to raw file names.
+| Storage type | Examples | Use it for |
+|---|---|---|
+| Object storage | S3, R2, GCS, or a local `data/raw/` folder | Raw, untouched source data |
+| Relational database | PostgreSQL, SQLite, MySQL | Clean rows that apps and analysts query |
+| Data warehouse | Snowflake, BigQuery, Redshift | Analytical queries over large tables |
+| Embedded analytical engine | DuckDB | Warehouse-style SQL over local files, no server |
 
-```python
-from datetime import datetime
+File formats are a separate choice. CSV, JSON and Parquet describe how the bytes are laid out, and most of these systems can read or write all three. Parquet files queried by DuckDB make a perfectly good small warehouse.
 
-timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-raw_path = f"data/raw/users_{timestamp}.json"
-```
+Whatever you choose, keep raw and clean data apart. Your cleaning logic will change, and when it does you replay it against the raw files you already have.
 
-## Incremental Loads
+## Loading Only What's New
 
-Full reloads — replacing the entire table on every run — work fine for small datasets. Once your source grows or the API enforces rate limits, you need incremental loading: only fetch and load records that are new or updated since the last run.
-
-### Tracking the Watermark
-
-A watermark is a timestamp (or ID) that marks where the last run left off. Store it in a small state file or a database table.
+Rebuilding the whole table works fine while the data is small. Once the source grows or the API enforces rate limits, fetch only what changed since the last run. That takes a **watermark**: a saved marker of how far the last successful run got.
 
 ```python
-# pipeline/state.py
+# pipeline/incremental.py
 import json
-from pathlib import Path
+import sqlite3
+from contextlib import closing
 from datetime import datetime, timezone
+from pathlib import Path
+
+from pipeline.extract import fetch_all
 
 STATE_FILE = Path("data/pipeline_state.json")
+RAW_DIR = Path("data/raw")
 
-def load_watermark(key: str) -> str | None:
-    """Return the last-processed value for a given key, or None if first run."""
-    if not STATE_FILE.exists():
-        return None
-    state = json.loads(STATE_FILE.read_text())
-    return state.get(key)
+def load_watermark():
+    if STATE_FILE.exists():
+        return json.loads(STATE_FILE.read_text())["events_since"]
+    return "2020-01-01T00:00:00Z"  # first run: take everything
 
-def save_watermark(key: str, value: str):
-    """Persist the watermark after a successful run."""
-    state = json.loads(STATE_FILE.read_text()) if STATE_FILE.exists() else {}
-    state[key] = value
-    STATE_FILE.write_text(json.dumps(state, indent=2))
-```
+def sync_events(db_path="data/journal.db"):
+    since = load_watermark()
+    events = fetch_all("events", since=since)
+    if not events:
+        print(f"No new events since {since}")
+        return
 
-### Fetching Only New Records
+    # Keep the raw copy before touching anything
+    RAW_DIR.mkdir(parents=True, exist_ok=True)
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    (RAW_DIR / f"events_{stamp}.json").write_text(json.dumps(events))
 
-Pass the watermark as a filter parameter when calling the API:
-
-```python
-# pipeline/extract.py
-from pipeline.state import load_watermark, save_watermark
-from datetime import datetime, timezone
-
-def fetch_events_incremental(output_path="data/raw/events.json"):
-    since = load_watermark("events_since") or "2020-01-01T00:00:00Z"
-    records = []
-    page = 1
-    latest_ts = since
-
-    while True:
-        resp = requests.get(
-            f"{API_BASE}/events",
-            headers=HEADERS,
-            params={"since": since, "page": page, "per_page": 500},
+    # "with conn" commits if everything worked and rolls back if anything failed
+    with closing(sqlite3.connect(db_path)) as conn, conn:
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS events (
+                id TEXT PRIMARY KEY, user_id TEXT, event_type TEXT,
+                created_at TEXT, amount REAL
+            )
+        """)
+        conn.executemany(
+            "INSERT OR REPLACE INTO events "
+            "VALUES (:id, :user_id, :event_type, :created_at, :amount)",
+            events,
         )
-        resp.raise_for_status()
-        batch = resp.json().get("results", [])
-        records.extend(batch)
 
-        # Track the most recent timestamp seen in this batch
-        for r in batch:
-            if r["created_at"] > latest_ts:
-                latest_ts = r["created_at"]
-
-        if len(batch) < 500:
-            break
-        page += 1
-        time.sleep(0.1)
-
-    # Only save watermark after a fully successful fetch
-    if records:
-        save_watermark("events_since", latest_ts)
-
-    with open(output_path, "w") as f:
-        json.dump(records, f, indent=2)
-
-    print(f"Fetched {len(records)} new events since {since}")
-    return output_path
+    # Move the watermark last, once the load has been committed
+    latest = max(e["created_at"] for e in events)
+    STATE_FILE.write_text(json.dumps({"events_since": latest}))
+    print(f"Upserted {len(events)} events; next run starts at {latest}")
 ```
 
-### Upsert Instead of Replace
+The order is what makes this safe. The watermark moves **last**, after the load has been committed. Save it right after the fetch instead, and a crash during the load means those records are never fetched again.
 
-When loading incremental data, use upsert (insert or update) rather than truncate-and-reload:
+`INSERT OR REPLACE` (in PostgreSQL, `INSERT ... ON CONFLICT DO UPDATE`) makes a re-run harmless: a record that arrives twice overwrites itself instead of being duplicated. That only works if the key is stable. Keyed on something that changes between runs, such as a load timestamp, it would insert duplicates.
 
-```python
-# pipeline/load.py — incremental upsert for SQLite
-import sqlite3
-import pandas as pd
+Two things to check about your API:
 
-def upsert_events(clean_path: str, db_path="data/journal.db"):
-    df = pd.read_csv(clean_path, parse_dates=["created_at"])
-    conn = sqlite3.connect(db_path)
-
-    # Ensure the table exists
-    conn.execute("""
-        CREATE TABLE IF NOT EXISTS events (
-            id         TEXT PRIMARY KEY,
-            user_id    TEXT,
-            event_type TEXT,
-            created_at TEXT,
-            amount     REAL
-        )
-    """)
-
-    # INSERT OR REPLACE uses the PRIMARY KEY to update existing rows
-    conn.executemany(
-        "INSERT OR REPLACE INTO events (id, user_id, event_type, created_at, amount) "
-        "VALUES (?, ?, ?, ?, ?)",
-        df[["id", "user_id", "event_type", "created_at", "amount"]].itertuples(index=False)
-    )
-    conn.commit()
-
-    count = conn.execute("SELECT COUNT(*) FROM events").fetchone()[0]
-    conn.close()
-    print(f"Upserted {len(df)} rows — {count} total in events table")
-```
-
-`INSERT OR REPLACE` in SQLite (and `INSERT ... ON CONFLICT DO UPDATE` in PostgreSQL) ensures duplicate runs don't create duplicate rows. Combined with the watermark, the pipeline becomes safe to re-run at any time — a re-run simply re-fetches and re-upserts the same records.
+- **Is the `since` filter inclusive?** If it only returns records *after* the timestamp, step the watermark back a little, so records sharing the last timestamp aren't missed. The upsert absorbs the overlap.
+- **Is there an `updated_at` field?** Use it instead of `created_at` if there is, or edits to old records will never be picked up. Either way, comparing timestamps as text only works if they all share one format and time zone.
 
 ## What to Build Next
 
-Once your basic pipeline is running:
+- **Validation.** Check row counts, required columns and types before loading. [Data Cleaning and Validation](/article/data-cleaning-and-validation/) shows how.
+- **Logging.** Replace `print()` with Python's `logging` module, so you can control the level of detail.
+- **Run history.** Write a row to a `pipeline_runs` table with the time, record count and any error.
+- **An orchestrator**, once cron starts to hurt. When you need retries, dependencies between jobs or backfills, Airflow, Dagster and Prefect take over the scheduler's job. [Scheduling and Automating Data Pipelines](/article/scheduling-and-automating-pipelines/) covers that step.
 
-- **Add logging** — Replace `print()` with Python's `logging` module so you can control log levels and write to files.
-- **Track run history** — Write a row to a `pipeline_runs` table with the run timestamp, record count, and any errors.
-- **Add data validation** — Check that the row count is within expected bounds, that required columns have no nulls, and that types are correct before loading.
-- **Handle incremental updates** — Track the last-fetched timestamp and only pull new or modified records on subsequent runs.
-
-A pipeline that runs daily and validates its output will catch data quality issues before they reach your analysis — which is the whole point.
+The heavy tooling can wait. Once this runs on a schedule and writes somewhere durable, it is a pipeline. Start with the floor.
 
 ## Related Articles
 
-- **[Pulling Data from REST APIs](/article/pulling-data-from-apis/)** — Deep dive into the extract step, including pagination, rate limiting, and authentication.
-- **[Scheduling and Automating Data Pipelines](/article/scheduling-and-automating-pipelines/)** — Moving from manual `python run.py` to pipelines that run on a schedule automatically.
-- **[ETL vs ELT: Choosing the Right Pipeline Pattern](/article/etl-vs-elt/)** — Understanding the architectural trade-off between transforming before or after loading.
+- **[Pulling Data from REST APIs](/article/pulling-data-from-apis/)**: The extract step in depth, including pagination, rate limiting and authentication.
+- **[Scheduling and Automating Data Pipelines](/article/scheduling-and-automating-pipelines/)**: Going beyond a single cron line to retries, GitHub Actions and orchestrators.
+- **[ETL vs ELT: Choosing the Right Pipeline Pattern](/article/etl-vs-elt/)**: The trade-off between transforming before or after loading.

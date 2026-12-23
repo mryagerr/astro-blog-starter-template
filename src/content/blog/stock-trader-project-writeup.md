@@ -1,94 +1,258 @@
 ---
-title: 'Building a Stock Prediction Pipeline: What We Did and What We Learned'
-description: 'A project retrospective on predicting short-term stock moves from Reddit comment sentiment and 30-minute price data with an SVM classifier: what was built in 2020, what it found, and what a rebuild should change.'
+title: 'Can Reddit Predict Stock Moves? What a 2020 Thesis Found, and How to Test It Properly'
+description: 'Adding Reddit comments to a stock prediction model raised accuracy by one point, a gap too small to tell apart from luck. What was built, the mistakes in the code, which data to add next, and an evaluation that would hold up.'
 pubDate: 'Mar 25 2026'
-updatedDate: 'Oct 10 2026'
+updatedDate: 'Dec 23 2026'
 heroImage: '/blog-stock-prediction.png'
-tags: ['projects', 'analysis']
+difficulty: 'high'
+tags: ['projects', 'analysis', 'collection']
 financialDisclaimer: true
 ---
 
-This is a write-up of the stock prediction project: what was built, what it found, where the design was weak, and what a rebuild should do differently. The technical how-to lives in the [Articles](/article/) section. This is the version that explains the decisions.
+Does what people say on Reddit help predict what a stock does next? Michael Petrillo's 2020 master's thesis at Colorado State University Global, *Stock Change Prediction Utilizing Social Media Pools* ([PDF](/petrillo-2020-thesis.pdf), [code](https://github.com/mryagerr/reddit_monitoring_capstone)), set out to test it. The best Reddit data beat prices alone by one percentage point. That gap is too small to tell apart from luck, and a later review of the code turned up two mistakes that matter more than the gap does.
 
-> **A note on numbers.** An earlier version of this write-up described a later multi-year reproduction (different tickers, three years of 30-minute bars, Google Trends and Wikipedia features) along with results from it. Those details couldn't be traced back to a reproducible run, so they have been removed. Everything below comes from the original 2020 project, which is documented in the thesis linked below. A new evaluation is being done and will be written up separately.
+This article covers what was built, what it found, what went wrong, which data sources are worth adding, and a test that would settle the question.
+
+> **A note on numbers.** Every result about real stocks below comes from the thesis. Earlier versions of this page also described a larger re-run, but its results couldn't be traced to a reproducible run, so they were removed. The improved test at the end has only been run on simulated prices.
 
 ---
 
 ## What the Project Was
 
-The starting point was Michael Petrillo's 2020 master's thesis at Colorado State University Global, *Stock Change Prediction Utilizing Social Media Pools* ([PDF](/petrillo-2020-thesis.pdf); code at [github.com/mryagerr/reddit_monitoring_capstone](https://github.com/mryagerr/reddit_monitoring_capstone)).
+The question was narrow: does adding Reddit comments to a support vector machine (SVM) classifier make it better at predicting short-term price changes than the same model trained on prices alone?
 
-The question was narrow: does adding Reddit comment data to a support vector machine (SVM) classifier improve its accuracy at predicting short-term price changes, compared with the same model trained on price data alone?
+- **Symbols:** the S&P 500 index (^GSPC), the VIX (^VIX), AAPL, AMZN, BA, DIS, NFLX, NVDA, WMT and one that was meant to be Tesla.
+- **Target:** the price change over the *next hour*, sorted into five classes: down more than 1.5%, down 0.75% to 1.5%, flat, up 0.75% to 1.5%, and up more than 1.5%.
+- **Control:** the same price features with no Reddit data.
+- **Experiment:** price features plus comments from one of four subreddits (r/StockMarket, r/investing, r/stocks and r/wallstreetbets), or from all eight that were collected.
 
-- **Universe:** 10 symbols: the S&P 500 index (^GSPC), the VIX (^VIX), AAPL, AMZN, BA, DIS, NFLX, NVDA, TSLA and WMT.
-- **Target:** the price change over the *next hour*, bucketed into five classes from −2 to +2 (decline, minor decline, flat, minor growth, growth). "Flat" covered −0.75% to +0.75%.
-- **Control:** the same price-derived features with no Reddit data.
-- **Experiment:** price features plus comment data from each of several finance subreddits, including r/investing, r/StockMarket and r/wallstreetbets, tested one subreddit (and combination) at a time.
+The idea behind it: Reddit discussion might carry information about near-term prices, because it reflects the same news and mood that traders react to.
 
-The core hypothesis: Reddit discussion about a stock carries information about near-term price movement, if not because Reddit moves the market, then because it reflects the same information and mood traders are reacting to.
+## How It Was Built
 
----
+**Prices.** 30-minute bars pulled with `yfinance`, from January 30 to April 23, 2020. Yahoo only serves about 60 days of 30-minute history, so that was the most available. The features were percentage changes between bars, meant to cover the previous hour and a half.
 
-## The Data Stack
+**Reddit.** About 795,000 posts, comments and replies from eight subreddits, pulled with PRAW and keyed on Reddit's own IDs so re-runs didn't create duplicates. TextBlob scored how positive and how subjective each one was. Each was also tagged for whether it named one of the 10 symbols and whether it talked about buying or selling.
 
-### Price data
+**Storage and scheduling.** A Python script, started daily by Windows Task Scheduler, wrote everything to a local MySQL database. Charts were made in Tableau.
 
-OHLCV data pulled with `yfinance` at 30-minute intervals, from January 30 to April 23, 2020. Yahoo only serves about 60 days of 30-minute history, so that window was the most intraday data available. Features were percentage changes between the current and previous bars (open-to-close deltas and a volume delta) over the trailing hour and a half.
+## What It Found
 
-### Reddit comments
+| What the model was given | Average accuracy |
+|---|---|
+| Prices + r/StockMarket | 77.3% |
+| Prices + r/investing | 76.5% |
+| Prices + r/stocks | 76.4% |
+| **Prices only (the control)** | **76.3%** |
+| Prices + all eight subreddits | 76.2% |
+| Prices + r/wallstreetbets | 75.5% |
 
-PRAW to pull posts, comments and replies from the subreddits, keyed on Reddit's unique IDs so re-runs didn't create duplicates. TextBlob scored each item's polarity and subjectivity. Each comment was also tagged with whether it mentioned one of the 10 symbols and whether it talked about buying or selling.
+*Average over the 10 symbols, from Table 2 of the thesis.*
 
-### Storage and scheduling
-
-A Python 3.7 ETL script, triggered daily by Windows Task Scheduler, wrote everything to a local, password-protected MySQL database. Exploration and charts were done in Tableau.
-
----
-
-## What the Thesis Found
-
-- Three of the subreddits scored better on average than the price-only control group, so the Reddit data helped somewhat.
-- r/StockMarket, one of the *least* active subreddits, gave the best average accuracy. r/wallstreetbets, the most active, gave the worst.
-- Reddit data pushed the model to predict non-flat moves. The price-only model mostly predicted "flat", which was the safe bet for accuracy. The r/StockMarket model correctly predicted some negative moves the control model missed.
-- No configuration did well on the most volatile symbols: TSLA, the VIX and BA.
-- The best-scoring SVM used a polynomial kernel.
+- **Smaller and more focused did better.** r/StockMarket was one of the least active subreddits and scored highest. r/wallstreetbets, the most active, scored lowest.
+- **Reddit data made the model bolder.** The price-only model almost always predicted "flat," the safe bet for accuracy. On the S&P 500 it called none of 45 declines, while the model with r/StockMarket data called 5 of 42.
+- **Volatile symbols beat every version of the model.** Accuracy was above 90% on the S&P 500, Walmart and Apple, and between 43% and 62% on the VIX, Boeing and the tenth symbol.
 
 ---
 
-## Where the Design Was Weak
+## What Went Wrong
 
-Looking back, several choices limit how much weight those findings can carry:
+### Two mistakes in the code
 
-**Randomized train/test splits.** The thesis scored the model on scikit-learn's randomized train/test split. On time series, a random split lets the model train on bars from *after* the bars it is tested on, which inflates accuracy. A time-ordered split is the minimum for any result meant to say something about prediction.
+**The price inputs came from after the target.** Each row was meant to combine a price change with the bars from 60 and 90 minutes earlier. A minus sign where a plus belonged paired it with the bars from 60 and 90 minutes *later*:
 
-**Very little data.** The price data amounted to 1,078 data points over 60 days. That's small for an SVM with this many features, and small enough that differences between subreddits could easily be noise. The thesis itself estimated that a regression model would need roughly 15 years of data at that rate.
+```python
+# As published: gives a later bar an earlier label
+df["Datetime"] = df["Datetime"] - pd.DateOffset(minutes=60)
 
-**A wide "flat" band.** With ±0.75% counted as flat, most one-hour moves land in the middle class, so a model can score well by rarely predicting anything else.
+# What it needed
+df["Datetime"] = df["Datetime"] + pd.DateOffset(minutes=60)
+```
 
-**General-purpose sentiment.** TextBlob's default scorer is a general-purpose lexicon. Loughran & McDonald (2011) showed that general-purpose dictionaries misclassify financial language systematically: almost three-quarters of the words the Harvard dictionary tags as negative, such as *tax*, *cost*, *capital* and *liability*, are not negative in a financial context.
+So none of the models, with or without Reddit data, was predicting the next hour from the last one. They were working backward from prices nobody would have had yet.
 
-**Reddit's sampling.** PRAW returns "top" and "hot" listings, not every comment, and scores and reply counts are snapshots taken at pull time.
+**One of the ten symbols was the wrong company.** The code asks Yahoo for `TLSA`, which is Tiziana Life Sciences, a small biotech. Tesla is `TSLA`.
+
+Neither mistake shows in the results, which looked perfectly plausible. Both would have been caught by [tracing each number back to its source](/article/fear-the-black-box/).
+
+### Limits of the design
+
+Without those mistakes, the test still couldn't have answered the question.
+
+**The gap is smaller than the noise.** Working backward from the published scores, most symbols had 95 test rows for r/StockMarket and 118 for the control. At that size, one standard error on the one-point gap is about 1.8 points. Chance alone would produce a gap at least that big more often than not.
+
+**The models weren't scored on the same rows.** A Reddit model only has rows for bars when someone had posted. For r/StockMarket and the S&P 500 that was 474 of 590, so part of any gap could come from which bars dropped out.
+
+**The test rows were picked at random.** The code uses scikit-learn's shuffled train/test split. With time series, that lets the model learn from bars that come *after* the ones it is tested on, which can inflate accuracy. This window made it worse. Volatility jumped in March 2020, and a shuffled split lets a model learn what March looks like from other bars in March.
+
+**"Flat" was too wide.** On the S&P 500, 492 of the control's 590 bars were flat, so always guessing "flat" would have been right 83.4% of the time. The control was right 83.9% of the time. Those counts, like the 5 of 42 above, include rows the model was trained on. (On its test rows alone, the thesis gives the same model 94.9% and doesn't explain the difference.)
+
+**There was very little data.** The thesis counts 1,078 data points over 60 days, and itself estimates that a regression model would need about 15 years of data at that rate.
+
+**The sentiment scorer wasn't built for finance.** TextBlob uses a general-purpose word list. Loughran and McDonald (2011) found that almost three-quarters of the words a widely used general dictionary counts as negative, such as *tax*, *cost*, *capital* and *liability*, aren't negative in a financial context.
+
+**Reddit's listings aren't a sample.** PRAW returns "top" and "hot" posts, not every comment, and scores and reply counts are snapshots from the moment of the pull.
 
 ---
 
-## What a Rebuild Should Change
+## Better Signals, Cheapest First
 
-**Ask the signal-quality question first.** Before building collection and storage, test whether lagged sentiment helps predict returns at all, for example with a Granger causality test on a training period, per ticker. That answer should shape everything after it.
+Before tuning the model, give it something better to learn from. These are ordered roughly by effort:
 
-**Use a time-ordered train/validation/test split.** Fit on the past, choose thresholds on a validation slice, and touch the test set once. The [classifier walkthrough](/article/building-a-stock-prediction-svm/) shows the pattern.
+| Source | What the research found | Access |
+|---|---|---|
+| **A sentiment scorer that fits** | General word lists misread financial text (Loughran & McDonald, 2011). VADER was built for social media: slang, capitals, emoji (Hutto & Gilbert, 2014) | Both free. They solve different problems, so test both |
+| **Change in the VIX** | The VIX reflects how much volatility options traders expect over the next 30 days (Whaley, 2009). The thesis only tried to predict it. Try its change as an input | Free |
+| **Wikipedia page views** | Views of company and finance pages rose before market falls (Moat et al., 2013) | Free official API, daily totals only |
+| **SEC filings** | The tone of a 10-K is linked to how the stock reacts (Loughran & McDonald, 2011) | Free official API, but it returns filing details first. The document takes a second request, and the SEC requires a `User-Agent` that identifies you |
+| **News headlines** | Pessimistic wording in a daily *Wall Street Journal* column predicted lower prices the next day, then a reversal (Tetlock, 2007) | Free tiers are limited. Check the current terms |
+| **Google Trends** | Searches for finance terms rose before market falls (Preis et al., 2013) | Harder than it was. The `pytrends` library is archived, and Google's official API is an alpha you have to apply for |
+| **Posts on X (Twitter)** | Mood predicted the Dow 2 to 6 *days* ahead (Bollen et al., 2011). A later attempt couldn't reproduce the pattern and found no out-of-sample value (Lachanski & Pav, 2017) | Paid |
 
-**Use a finance-aware lexicon.** VADER (Hutto & Gilbert, 2014) handles social-media text (slang, capitalization, emoji) better than TextBlob, and the Loughran-McDonald word lists handle financial vocabulary. They solve different problems, so it's worth testing both.
+The last row carries a warning for the whole project. Even the famous result was about days, not hours, and it didn't survive a second look. One-hour moves may simply be too noisy for social sentiment.
 
-**Get more history.** Multi-year 30-minute bars need a different data vendor, or a collector that accumulates yfinance pulls every day going forward.
+### Line up the clocks
 
-**Consider longer horizons.** Bollen et al. (2011) reported their Twitter-mood signal at 2–6 *day* horizons. One-hour prediction may simply be too noisy for social sentiment.
+These sources don't share a schedule. Prices arrive every 30 minutes, Wikipedia totals daily, filings quarterly. Joining them on an exact timestamp quietly produces `NULL` for most rows.
 
-**Add parallel signals.** News headline sentiment (Tetlock, 2007, found that pessimistic language in a daily *Wall Street Journal* market column predicted next-day downward pressure on prices, followed by a reversal), Google Trends and Wikipedia page views are all candidates. The [data sources article](/article/low-hanging-data-sources-for-stock-prediction/) ranks them by integration effort and expected signal.
+The fix is an **as-of join**: for each price bar, take the latest value that was already *available* at that moment. DuckDB supports it directly:
 
-**Store prices as Parquet and query with DuckDB.** Building the feature matrix in one SQL query, as in [DuckDB for Financial Analysis](/article/duckdb-for-financial-analysis/), keeps the transformation logic inspectable and makes it easy to swap features.
+```sql
+WITH wiki_daily AS (
+    -- A day's total isn't known until the day ends
+    SELECT ticker, views, day + INTERVAL 1 DAY AS available_at
+    FROM wiki
+)
+SELECT p.ticker, p.ts, p.close, w.views AS wiki_views, w.available_at
+FROM prices p
+ASOF LEFT JOIN wiki_daily w
+    ON p.ticker = w.ticker AND p.ts >= w.available_at
+```
+
+Without `available_at`, a 10:00 bar would see page views from the afternoon. That is the 2020 mistake again: an input from the future. Keep each input's own timestamp in the table, and refuse to train if any of them is late:
+
+```python
+late = features["available_at"] > features["ts"]
+if late.any():
+    raise ValueError(f"{late.sum()} rows use data from the future")
+```
 
 ---
 
-## What's Next
+## A Test That Would Hold Up
 
-The 2020 project showed that the plumbing works and hinted that some subreddits carry more signal than others. It didn't establish a usable predictive edge, and its evaluation design couldn't have. The rebuild described above is the way to find out.
+Everything below assumes a table called `features` with one row per ticker per bar: a timestamp `ts`, the inputs, and a `target` that is 1 if the next bar closes higher and 0 if not. [DuckDB for Financial Data Analysis](/article/duckdb-for-financial-analysis/) shows how to build one. Two details matter:
+
+- **Map the target to 0 and 1 explicitly.** `SIGN()` of the return also yields 0 when the price doesn't change, which quietly creates a third class.
+- **Measure volatility on returns, not prices.** The standard deviation of raw prices mostly tells you which stock is expensive.
+
+### 1. Check for a signal before building anything
+
+A Granger causality test asks whether past sentiment helps predict future returns beyond what past returns already tell you. It takes minutes, and it can save months of building collection infrastructure.
+
+```python
+from statsmodels.tsa.stattools import grangercausalitytests
+
+# Training period only, so the test period can't influence what gets built
+for ticker, bars in train.sort_values("ts").groupby("ticker"):
+    # Tests whether the second column helps predict the first
+    result = grangercausalitytests(bars[["ret_1", "reddit_sentiment"]], maxlag=4)
+    p_values = [round(float(r[0]["ssr_ftest"][1]), 3) for r in result.values()]
+    print(ticker, p_values)  # one p-value per lag
+```
+
+Read the results with suspicion. Ten tickers at four lags is 40 tests, so a couple will fall below 0.05 by luck alone. In a simulation with no signal at all, one ticker in six did (p = 0.012).
+
+### 2. Split by time, and touch the test period once
+
+Three slices, in order. **Train** fits the model. **Validation** is for every choice, such as how confident the model must be before it calls "up." **Test** is used once, at the end. Any choice made by looking at test results turns the test period into more training data.
+
+```python
+import pandas as pd
+from sklearn.inspection import permutation_importance
+from sklearn.metrics import precision_score
+from sklearn.model_selection import GridSearchCV, TimeSeriesSplit
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+from sklearn.svm import SVC
+
+COLS = ["ret_1", "ret_5", "vol_20", "reddit_sentiment", "reddit_volume", "vix_change"]
+VAL_START, TEST_START = "2021-10-01", "2022-01-01"  # example dates
+
+# Time first: TimeSeriesSplit cuts by row position, not by date
+features = features.sort_values(["ts", "ticker"]).reset_index(drop=True)
+train = features[features["ts"] < VAL_START]
+val = features[(features["ts"] >= VAL_START) & (features["ts"] < TEST_START)]
+test = features[features["ts"] >= TEST_START]
+
+# The scaler sits inside the pipeline, so each fold learns it from its own past.
+# The gap keeps one full bar between the training and scoring rows of each fold.
+search = GridSearchCV(
+    make_pipeline(StandardScaler(), SVC(class_weight="balanced")),
+    {"svc__C": [0.1, 1, 10], "svc__kernel": ["linear", "rbf"]},
+    cv=TimeSeriesSplit(n_splits=5, gap=train["ticker"].nunique()),
+    scoring="balanced_accuracy",
+    n_jobs=-1,
+)
+search.fit(train[COLS], train["target"])
+model = search.best_estimator_
+
+# Validation: choose how confident the model must be before it calls "up"
+scores = pd.Series(model.decision_function(val[COLS]), index=val.index)
+cutoffs = scores.quantile([0.5, 0.6, 0.7, 0.8, 0.9])
+cutoff = max(cutoffs, key=lambda c: precision_score(val["target"], scores >= c))
+
+# Validation: which features matter on data the model hasn't seen?
+imp = permutation_importance(
+    model, val[COLS], val["target"],
+    scoring="balanced_accuracy", n_repeats=10, random_state=0, n_jobs=-1,
+)
+print(pd.Series(imp.importances_mean, index=COLS).sort_values(ascending=False).round(3))
+
+# Test: once, at the end, against the share of bars that went up anyway
+calls = model.decision_function(test[COLS]) >= cutoff
+print(f"'Up' calls that were right: {precision_score(test['target'], calls):.1%}")
+print(f"Bars that went up anyway:  {test['target'].mean():.1%}")
+```
+
+Four things matter more than the choice of model:
+
+- **The baseline isn't 50%.** If 53% of bars went up anyway, a model that always says "up" is right 53% of the time. That is the number to beat.
+- **The rows aren't independent.** Neighboring bars resemble each other and all tickers move with the market, so real uncertainty is wider than the row count suggests.
+- **Eras differ.** 2021 was the meme-stock year, with unusual volatility and unusual Reddit traffic. A model trained on it may have learned the era rather than a pattern, so test it on a different one.
+- **An edge isn't a strategy.** A point or two of accuracy on short bars has to survive trading costs before it is worth anything.
+
+The cutoff is a trade-off, too. Raise it and the model makes fewer "up" calls that are right more often, which suits anyone for whom a bad trade costs more than a missed one.
+
+Two practical notes. `SVC` slows down sharply beyond a few tens of thousands of rows, so start with a sample or a linear model. And save the winner with `joblib.dump(model, "model.joblib")`: because the scaler is part of the pipeline, it gets saved too, and new data is scaled the same way.
+
+### 3. Run it on random prices first
+
+A test you can trust should find nothing when there is nothing to find. On three sets of simulated random prices, the script's "up" calls were right 44% to 51% of the time, against a base rate of about 50%. With a signal planted in the sentiment column, they were right 74% to 76% of the time. If your version finds an edge in random prices, something is leaking from the future.
+
+---
+
+## Where This Leaves the Question
+
+The thesis showed that one person with a laptop could collect the data. It didn't show that Reddit predicts prices, and it couldn't have shown that it doesn't. The question is still open.
+
+Running the evaluation above on several years of real data is how to close it. That takes a paid data vendor, or a collector that saves Yahoo's 60-day window before it rolls off.
+
+## References
+
+- Bollen, J., Mao, H., & Zeng, X. (2011). Twitter mood predicts the stock market. *Journal of Computational Science*, 2(1), 1–8.
+- Hutto, C., & Gilbert, E. (2014). VADER: A parsimonious rule-based model for sentiment analysis of social media text. *Proceedings of ICWSM*.
+- Lachanski, M., & Pav, S. (2017). [Shy of the character limit: "Twitter mood predicts the stock market" revisited](https://econjwatch.org/articles/shy-of-the-character-limit-twitter-mood-predicts-the-stock-market-revisited). *Econ Journal Watch*, 14(3), 302–345.
+- Loughran, T., & McDonald, B. (2011). When is a liability not a liability? Textual analysis, dictionaries, and 10-Ks. *Journal of Finance*, 66(1), 35–65.
+- Moat, H. S., Curme, C., Avakian, A., Kenett, D. Y., Stanley, H. E., & Preis, T. (2013). Quantifying Wikipedia usage patterns before stock market moves. *Scientific Reports*, 3, 1801.
+- Petrillo, M. (2020). [*Stock change prediction utilizing social media pools*](/petrillo-2020-thesis.pdf) [Master's thesis, not peer-reviewed]. Colorado State University Global.
+- Preis, T., Moat, H. S., & Stanley, H. E. (2013). Quantifying trading behavior in financial markets using Google Trends. *Scientific Reports*, 3, 1684.
+- Tetlock, P. C. (2007). Giving content to investor sentiment: The role of media in the stock market. *Journal of Finance*, 62(3), 1139–1168.
+- Whaley, R. E. (2009). Understanding the VIX. *Journal of Portfolio Management*, 35(3), 98–105.
+
+## Related Articles
+
+- **[DuckDB for Financial Data Analysis](/article/duckdb-for-financial-analysis/)**: Building the feature table this evaluation starts from.
+- **[Fear the Black Box](/article/fear-the-black-box/)**: How to trace a number to its source before someone else does.
+- **[Pulling Data from REST APIs](/article/pulling-data-from-apis/)**: Fetching paginated data, handling rate limits and saving raw responses.
+- **[The Golden Age of API Access Is Over](/article/the-golden-age-of-api-access-is-over/)**: Why social media data is harder to get than it was in 2020.
