@@ -4,6 +4,7 @@ import mdx from "@astrojs/mdx";
 
 import cloudflare from "@astrojs/cloudflare";
 import { rehypeResponsiveImages } from "./src/utils/rehypeResponsiveImages.ts";
+import { rehypeStripComments } from "./src/utils/rehypeStripComments.ts";
 
 // https://astro.build/config
 export default defineConfig({
@@ -11,7 +12,7 @@ export default defineConfig({
 	trailingSlash: "always",
 	integrations: [mdx()],
 	markdown: {
-		rehypePlugins: [rehypeResponsiveImages],
+		rehypePlugins: [rehypeResponsiveImages, rehypeStripComments],
 	},
 	adapter: cloudflare({
 		platformProxy: {
