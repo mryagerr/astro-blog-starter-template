@@ -303,88 +303,23 @@ Footer caption:
 
 ---
 
-## 8. `blog-aws-iot.png` — current 1/10 (blank gradient)
+## 8. `blog-aws-iot.png` — replaced December 2026
 
 **Post:** How BD Used AWS to Stop Guessing When Medical Devices Would Fail
-**Diagnosis:** Currently a flat teal-to-navy gradient with no content.
 
-**Fix — full design from scratch:**
+Shows the workflow described in the case study, left to right: Work order (Salesforce) → Trigger (Amazon AppFlow) → Diagnosis (AWS Lambda) → Email (to the technician). Below it, Telemetry (from the devices) feeds both Diagnosis and Fleet trends (Athena, QuickSight). Caption: "The technician gets a diagnosis before arriving on site."
 
-```
-Title:
-  Line 1: AWS IoT for
-  Line 2: Medical Device Telemetry
-
-Body — three-stage pipeline, left to right:
-
-LEFT panel (cyan outline, 280 px wide):
-  Header: "DEVICE FLEET"
-  Icon: small medical-device silhouette (rounded rectangle
-        with status LED dots) repeated 4× in a 2×2 grid
-  Caption: "12,000 devices · global"
-
-MIDDLE panel (amber outline, 280 px wide):
-  Header: "AWS IoT CORE"
-  Body: stylized message stream — three rows of small
-        rounded-rect "messages" flowing left to right with
-        timestamps:
-          t=0   device_42  temp=37.1  ok
-          t=1   device_42  temp=39.8  warn
-          t=2   device_42  fault=E07  alert (red)
-  Caption: "MQTT · 2.3M msgs/day"
-
-RIGHT panel (green outline, 280 px wide):
-  Header: "PREDICTED FAILURE"
-  Body: small line chart of "predicted failure probability"
-        rising from 0.1 to 0.9 over time, with a red threshold
-        line at 0.7
-  Below chart: badge "FIELD TECH DISPATCHED · 6 days early"
-
-Arrows between panels: cyan → amber → green
-
-Footer caption:
-  stream telemetry · model failure · ship before it breaks
-```
+The case study publishes no figures, so the image must not show any.
 
 ---
 
-## 9. `blog-stock-prediction.png` — current 1/10 (blank gradient)
+## 9. `blog-stock-prediction.png` — replaced December 2026
 
-**Post:** Building a Stock Prediction Pipeline: What We Did and What We Learned
-**Diagnosis:** Flat blue gradient with no content.
+**Post:** Can Reddit Predict Stock Moves? What a 2020 Thesis Found, and How to Test It Properly
 
-**Fix — pipeline + outcome visualization:**
+A dot plot of average accuracy in the 2020 thesis: prices + r/StockMarket 77.3% (best of five), prices only 76.3% (the baseline), prices + r/wallstreetbets 75.5% (worst of five). Lines show one estimated standard error either way. Axis from 74% to 80%.
 
-```
-Title:
-  Line 1: Building a
-  Line 2: Stock Prediction Pipeline
-
-Body — top half: 4-stage pipeline, left to right:
-  COLLECT    →    FEATURE     →    TRAIN       →    PREDICT
-  (cyan)          (amber)          (purple)         (green)
-
-  Each stage = 200 × 100 panel with a tiny inline icon:
-    COLLECT:  3 stacked horizontal lines (data sources)
-    FEATURE:  bracketed list "[ lag · diff · roll ]"
-    TRAIN:    small SVM-style scatter with a boundary line
-    PREDICT:  upward arrow on a faint chart
-
-Bottom half: results panel, full width, dark with cyan outline:
-  Header (mono cyan): "WHAT WE LEARNED"
-  Two columns:
-    LEFT (green check rows):
-      ✓ pipeline ran daily for 90 days
-      ✓ 61% directional accuracy on test
-      ✓ feature engineering > model choice
-    RIGHT (red x rows):
-      ✗ live trading lost money — slippage
-      ✗ regime change in week 7 broke model
-      ✗ "alpha" decayed within 2 weeks
-
-Footer caption:
-  the pipeline shipped · the alpha didn't
-```
+Every number comes from the thesis. Do not add one that doesn't.
 
 ---
 
@@ -429,7 +364,7 @@ Footer caption:
 ## Implementation order (by impact)
 
 1. **`blog-telephone-game.png`** — currently broken (cropped + off-brand). Fixes a regression visible to every reader of that article.
-2. **`blog-aws-iot.png`, `blog-stock-prediction.png`, `blog-welcome.png`** — three blank gradients. Largest absolute quality jump per unit of work.
+2. **`blog-welcome.png`** — blank gradient, and no page uses it any more. (`blog-aws-iot.png` and `blog-stock-prediction.png` were replaced in December 2026.)
 3. **`blog-data-quality-gaps.png`, `blog-crawl-walk-run.png`** — overlapping-element fixes. Same layout, just clean up.
 4. **`blog-cheerleader-quarterback.png`, `blog-kpis-cultural.png`, `blog-tool-job-fit.png`, `blog-data-careers.png`** — design improvements. The articles are still readable with the current heroes; lowest urgency.
 

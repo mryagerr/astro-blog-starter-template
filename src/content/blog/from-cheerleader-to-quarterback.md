@@ -1,7 +1,7 @@
 ---
 title: 'From Cheerleader to Quarterback: Why Data Professionals Must Be Half Subject Matter Expert'
 description: 'Technical skill without domain fluency produces analysis the business does not act on. The practitioners who drive measurable impact operate inside the business, not alongside it.'
-pubDate: 'Feb 13 2026'
+pubDate: 'Mar 29 2026'
 heroImage: '/blog-cheerleader-quarterback.png'
 difficulty: 'high'
 tags: ['career', 'culture']

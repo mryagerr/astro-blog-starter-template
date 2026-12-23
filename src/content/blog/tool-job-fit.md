@@ -2,6 +2,7 @@
 title: 'Stop Forcing Tools Into Jobs They Weren''t Built For'
 description: 'Most data pain is not a bad-tool problem. It is a phase-transition problem. A decision framework for four forks where teams pick wrong and stay wrong.'
 pubDate: 'Apr 24 2026'
+updatedDate: 'Dec 23 2026'
 heroImage: '/blog-tool-job-fit.png'
 difficulty: 'high'
 tags: ['pipelines']
@@ -55,9 +56,13 @@ A cloud warehouse, whether Snowflake, BigQuery, or Redshift, is built for a diff
 
 The transition tells for needing a warehouse are specific, not rhetorical. Dozens of analysts are hitting the same tables concurrently. You have real compliance requirements: row-level security, audit logs, data-masking policies you cannot fake with filesystem permissions. Your datasets are in the multi-terabyte range after compression, not before. Without two or more of those conditions, you are likely paying warehouse prices for a laptop-sized workload.
 
-It is not unusual to see companies paying tens of thousands of dollars a month to Snowflake to run queries over a few dozen gigabytes of data, because "that is what data teams use." A workload that size can typically be handled by a single mid-sized VM running DuckDB over Parquet in object storage. This plausibly describes a large share of analytical workloads at mid-sized companies, not an edge case.
+The bill is where this mistake shows up. The author has seen it firsthand: a company paying a cloud warehouse far too much for a small amount of data. The arithmetic shows how easily that happens. An X-Large Snowflake warehouse uses [16 credits an hour](https://docs.snowflake.com/en/user-guide/warehouses-overview), and credits list at [$2 on the Standard plan and $3 on Enterprise](https://snowflake.com/pricing/pricing-guide) in AWS US East. Left running all month, that is about $23,000 to $35,000, whether it scans forty gigabytes or forty terabytes.
 
-<!-- TODO(michael): EXPERIENCE — Is the "$30,000/month for ~40 GB" case (and the "under two seconds on an m5.xlarge" benchmark) something you saw or ran? If yes, restore the specific numbers with context (anonymized company, query shape, how it was measured). -->
+Check the settings before you blame the tool. A warehouse [suspends after ten idle minutes](https://docs.snowflake.com/en/sql-reference/sql/create-warehouse) by default, so one dashboard that refreshes every five can keep it awake around the clock. A smaller warehouse and a slower refresh may fix the bill without a migration.
+
+If they don't, look at what a small machine can do. In a test for this article, DuckDB 2.0 ran the 22 queries of the TPC-H benchmark (unofficially) over 41.5 GB of Parquet on a cloud VM with 4 vCPUs and 16 GB of memory. Every query finished. The median took 6 seconds, the slowest 14, and the full set just over two minutes. AWS lists a machine with the same core count and memory, the older `m5.xlarge`, at $0.192 an hour, or about $140 a month. The test had three advantages: a newer processor than the `m5`, files on fast local disk instead of object storage, and only one query at a time.
+
+Most queries are far smaller than that. Among those that scan at least 1 MB, [the median Snowflake or Redshift query scans about 100 MB](https://www.fivetran.com/blog/how-do-people-use-snowflake-and-redshift), according to Fivetran, and 99.9% of real-world queries could run on a single large node.
 
 Try DuckDB first. You can always migrate up when the concurrency or governance requirements actually arrive. Migrating down, after a warehouse has accreted dashboards, dbt models, and vendor contracts around it, is orders of magnitude harder.
 

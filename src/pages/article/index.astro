@@ -19,14 +19,14 @@ const tagCounts = countArticlesByTag(posts);
 <!doctype html>
 <html lang="en">
 	<head>
-		<BaseHead title={`Articles — ${SITE_TITLE}`} description="Practical guides on data collection, processing, analysis, and visualization — organized by publish date." />
+		<BaseHead title={`Articles — ${SITE_TITLE}`} description="Essays on running data teams and practical guides to collecting, processing and analyzing data, newest first." />
 	</head>
 	<body>
 		<Header />
 		<main id="main-content">
 			<div class="page-header">
 				<h1>Articles</h1>
-				<p class="page-sub">All guides, organized by publish date. Start with the <a href="/#start-here">Start Here</a> sequence if you're new.</p>
+				<p class="page-sub">All {posts.length} articles, newest first. New here? Begin with the four essays in <a href="/#start-here">Start Here</a>.</p>
 			</div>
 
 			<div class="tag-filters" aria-label="Filter by topic">
@@ -40,46 +40,43 @@ const tagCounts = countArticlesByTag(posts);
 				{
 					posts.map((post, i) => (
 						<li class={`post-card${i === 0 ? ' post-card--featured' : ''}`} data-tags={(post.data.tags ?? []).join(',')}>
-							<a href={`/article/${post.id}/`} aria-label={post.data.title}>
-								<div class="card-img-wrap">
-									<img
-										width={720}
-										height={360}
-										src={post.data.heroImage ?? '/blog-placeholder-1.png'}
-										alt={post.data.title}
-										loading="lazy"
-										decoding="async"
-										sizes={i === 0
-											? "(max-width: 720px) calc(100vw - 3em), (max-width: 1100px) calc(100vw - 6em), 1040px"
-											: "(max-width: 720px) calc(100vw - 3em), (max-width: 1100px) calc(50vw - 3em), 520px"
-										}
-									/>
-								</div>
-								<div class="card-body">
-									<p class="card-date label">
-										<FormattedDate date={post.data.pubDate} />
-									</p>
-									<h4 class="card-title">{post.data.title}</h4>
-									{(post.data.tags ?? []).length > 0 && (
-										<div class="card-tags">
-											{(post.data.tags ?? []).map((tag) => (
-												<a
-													href={`/category/${TAG_SLUGS[tag]}/`}
-													class="card-tag"
-													onclick="event.stopPropagation()"
-												>
-													{TAG_LABELS[tag]}
-												</a>
-											))}
-										</div>
-									)}
-									{post.data.difficulty && (
-										<span class={getDifficultyClass(post.data.difficulty)}>
-											{getDifficultyLabel(post.data.difficulty)}
-										</span>
-									)}
-								</div>
-							</a>
+							<div class="card-img-wrap">
+								<img
+									width={720}
+									height={360}
+									src={post.data.heroImage ?? '/blog-og-default.png'}
+									alt=""
+									loading="lazy"
+									decoding="async"
+									sizes={i === 0
+										? "(max-width: 720px) calc(100vw - 3em), (max-width: 1100px) calc(100vw - 6em), 1040px"
+										: "(max-width: 720px) calc(100vw - 3em), (max-width: 1100px) calc(50vw - 3em), 520px"
+									}
+								/>
+							</div>
+							<div class="card-body">
+								<p class="card-date label">
+									<FormattedDate date={post.data.pubDate} />
+								</p>
+								<h2 class="card-title">
+									{/* Covers the whole card. Tags sit above it, because links can't be nested. */}
+									<a href={`/article/${post.id}/`} class="card-link">{post.data.title}</a>
+								</h2>
+								{(post.data.tags ?? []).length > 0 && (
+									<div class="card-tags">
+										{(post.data.tags ?? []).map((tag) => (
+											<a href={`/category/${TAG_SLUGS[tag]}/`} class="card-tag">
+												{TAG_LABELS[tag]}
+											</a>
+										))}
+									</div>
+								)}
+								{post.data.difficulty && (
+									<span class={getDifficultyClass(post.data.difficulty)}>
+										{getDifficultyLabel(post.data.difficulty)}
+									</span>
+								)}
+							</div>
 						</li>
 					))
 				}
@@ -130,9 +127,7 @@ const tagCounts = countArticlesByTag(posts);
 		font-size: 1.6rem;
 	}
 
-	.post-card a {
-		display: block;
-		text-decoration: none;
+	.post-card {
 		border: 1px solid var(--rule);
 		border-radius: 8px;
 		overflow: hidden;
@@ -141,7 +136,7 @@ const tagCounts = countArticlesByTag(posts);
 		position: relative;
 	}
 
-	.post-card a::before {
+	.post-card::before {
 		content: '';
 		position: absolute;
 		top: 0;
@@ -155,14 +150,29 @@ const tagCounts = countArticlesByTag(posts);
 		z-index: 1;
 	}
 
-	.post-card a:hover {
+	.post-card:hover {
 		box-shadow: var(--box-shadow);
 		border-color: var(--accent-muted);
 		transform: translateY(-2px);
+	}
+
+	.card-link {
+		color: inherit;
 		text-decoration: none;
 	}
 
-	.post-card a:hover::before {
+	.card-link:hover {
+		color: inherit;
+		text-decoration: none;
+	}
+
+	.card-link::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+	}
+
+	.post-card:hover::before {
 		transform: scaleY(1);
 	}
 
@@ -174,12 +184,13 @@ const tagCounts = countArticlesByTag(posts);
 		width: 100%;
 		height: 180px;
 		object-fit: cover;
+		object-position: top; /* hero images carry their headline at the top */
 		display: block;
 		border-radius: 0;
 		transition: transform 0.3s ease;
 	}
 
-	.post-card a:hover img {
+	.post-card:hover img {
 		transform: scale(1.03);
 	}
 
@@ -203,7 +214,7 @@ const tagCounts = countArticlesByTag(posts);
 		transition: color 0.15s ease;
 	}
 
-	.post-card a:hover .card-title {
+	.post-card:hover .card-title {
 		color: var(--accent);
 	}
 
@@ -259,6 +270,8 @@ const tagCounts = countArticlesByTag(posts);
 	}
 
 	.card-tag {
+		position: relative;
+		z-index: 1;
 		font-family: var(--font-mono);
 		font-size: 0.68rem;
 		letter-spacing: 0.04em;

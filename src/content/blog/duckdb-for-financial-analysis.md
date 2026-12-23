@@ -1,7 +1,7 @@
 ---
 title: 'DuckDB for Financial Data Analysis'
 description: 'Use DuckDB to run fast analytical SQL over stock price data, compute rolling indicators, and build a local analytics layer — no server required.'
-pubDate: 'Jun 18 2025'
+pubDate: 'Mar 25 2026'
 updatedDate: 'Oct 10 2026'
 heroImage: '/blog-duckdb-finance.png'
 difficulty: 'high'
@@ -489,5 +489,5 @@ This pattern (build the full feature matrix in SQL, hand off a clean DataFrame t
 ## Next Steps
 
 - **[Working with Parquet and DuckDB](/article/working-with-parquet-and-duckdb/)** — Setup, file writes, and basic queries.
-- **[Low-Hanging Data Sources for Stock Prediction](/article/low-hanging-data-sources-for-stock-prediction/)** — What signals to add to the feature matrix built above.
+- **[Can Reddit Predict Stock Moves?](/article/stock-trader-project-writeup/#better-signals-cheapest-first)** — Which signals to add to the feature matrix built above, and how to test them without fooling yourself.
 - **[Building Your First Data Pipeline](/article/building-your-first-data-pipeline/)** — Wrapping these queries in a reproducible pipeline.

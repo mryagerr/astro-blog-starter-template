@@ -1,7 +1,7 @@
 ---
 title: 'The Golden Age of API Access Is Over'
 description: 'Free, open, and generous API access was a brief anomaly. Understand what changed, why it happened, and how to adapt your data collection strategies.'
-pubDate: 'Aug 08 2025'
+pubDate: 'Mar 27 2026'
 updatedDate: 'Oct 10 2026'
 heroImage: '/blog-golden-age-api.png'
 difficulty: 'low'

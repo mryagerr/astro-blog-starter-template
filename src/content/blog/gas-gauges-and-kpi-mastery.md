@@ -1,7 +1,8 @@
 ---
 title: 'The Gas Gauge Is the Hardest Chart to Build'
 description: 'A gas gauge looks like the simplest visualization in the room. It is actually proof that you fully understand your metric — thresholds, context, and all. If you cannot build one, you do not know your KPI yet.'
-pubDate: 'Aug 25 2025'
+pubDate: 'Mar 28 2026'
+updatedDate: 'Dec 23 2026'
 heroImage: '/blog-kpi-gauge.png'
 difficulty: 'low'
 tags: ['analysis']
@@ -75,7 +76,7 @@ Result:                The needle moves to yellow in February.
 
 The gauge in the second example is not a visualization. It is organizational knowledge made visible.
 
-<!-- TODO(michael): EXPERIENCE — A real KPI where defining the red/yellow/green thresholds exposed disagreement. Who disagreed and how was it resolved? -->
+Drawing those lines is where disagreements come out. The author has seen it happen: agreeing on the red, yellow and green cut-offs for one metric exposed a real disagreement between teams. That is the gauge doing its job. It is far better to have the argument while setting a threshold than after the needle hits red.
 
 ## Gas Gauges as a Test of KPI Maturity
 

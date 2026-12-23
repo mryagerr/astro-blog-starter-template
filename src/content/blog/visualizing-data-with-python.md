@@ -1,7 +1,7 @@
 ---
 title: 'Visualizing Data with Python'
 description: 'Turn raw numbers into charts that reveal patterns — using matplotlib, seaborn, and plotly for static and interactive visualizations.'
-pubDate: 'Mar 27 2025'
+pubDate: 'Mar 25 2026'
 heroImage: '/blog-visualize-python.png'
 difficulty: 'low'
 tags: ['analysis']
@@ -319,5 +319,5 @@ Beyond color: use different line styles (`linestyle="--"`, `":"`) or markers alo
 ## Next Steps
 
 - **[Python Pandas Data Wrangling](/article/python-pandas-data-wrangling/)** — Preparing the DataFrame before you plot it.
-- **[Low-Hanging Data Sources for Stock Market Prediction](/article/low-hanging-data-sources-for-stock-prediction/)** — Finding more signals worth visualizing.
+- **[Can Reddit Predict Stock Moves?](/article/stock-trader-project-writeup/#better-signals-cheapest-first)** — Finding more signals worth visualizing.
 - **[DuckDB for Financial Data Analysis](/article/duckdb-for-financial-analysis/)** — Querying larger datasets efficiently before visualizing them.

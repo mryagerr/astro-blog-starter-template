@@ -7,3 +7,13 @@
 /posts/welcome-to-the-blog            /article/                               301
 /posts/                               /article/                               301
 /posts                                /article/                               301
+
+# Overlapping articles merged into one (Dec 2026).
+/article/physics-models-vs-the-black-box/               /article/fear-the-black-box/                  301
+/article/physics-models-vs-the-black-box                /article/fear-the-black-box/                  301
+/article/how-to-build-a-data-pipeline/                  /article/building-your-first-data-pipeline/   301
+/article/how-to-build-a-data-pipeline                   /article/building-your-first-data-pipeline/   301
+/article/building-a-stock-prediction-svm/               /article/stock-trader-project-writeup/        301
+/article/building-a-stock-prediction-svm                /article/stock-trader-project-writeup/        301
+/article/low-hanging-data-sources-for-stock-prediction/ /article/stock-trader-project-writeup/        301
+/article/low-hanging-data-sources-for-stock-prediction  /article/stock-trader-project-writeup/        301

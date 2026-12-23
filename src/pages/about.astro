@@ -1,6 +1,7 @@
 ---
 import { getCollection } from 'astro:content';
 import Layout from '../layouts/BlogPost.astro';
+import { AUTHOR_LINKEDIN_URL } from '../consts';
 import { TAG_LABELS, TAG_SLUGS } from '../utils/contentSchema';
 import { groupByPrimaryTag } from '../utils/groupByPrimaryTag';
 
@@ -10,8 +11,9 @@ const articleGroups = groupByPrimaryTag(articles);
 
 <Layout
 	title="About Low Hanging Data"
-	description="What Low Hanging Data is and why concise, transparent analysis matters."
-	pubDate={new Date('March 01 2025')}
+	description="Michael Petrillo, the data scientist and engineer behind Low Hanging Data, and the three principles the site follows."
+	pubDate={new Date('March 24 2026')}
+	updatedDate={new Date('December 23 2026')}
 	heroImage="/blog-about.png"
 >
 	<p>
@@ -23,17 +25,27 @@ const articleGroups = groupByPrimaryTag(articles);
 	<h2>About the Author</h2>
 	<p>
 		<strong>Michael Petrillo</strong> is a data engineer, data scientist, and data analyst with a focus
-		on data operations. He writes about practical data workflows, pipeline architecture, and applied
-		analysis techniques that prioritize clarity over complexity.
+		on data operations.
+	</p>
+	<p>
+		As Lead Data Scientist at Becton Dickinson (BD), he wrote
+		<a href="https://aws.amazon.com/blogs/industries/reducing-device-downtime-using-actionable-intelligence-on-aws/" target="_blank" rel="noopener noreferrer">Reducing Device Downtime Using Actionable Intelligence on AWS</a>,
+		a case study the AWS for Industries blog published in May 2022. It describes a system that emails field
+		technicians a diagnosis of a medical device before they arrive to fix it. The
+		<a href="/article/bd-mpar-aws-device-downtime/">short version</a> covers how it works and what other data
+		teams can take from it.
 	</p>
 	<p>
 		His 2020 master's thesis at Colorado State University Global,
 		<a href="/petrillo-2020-thesis.pdf"><em>Stock Change Prediction Utilizing Social Media Pools</em></a> (PDF),
 		tested whether Reddit comment data improves a support vector machine's short-term stock predictions.
-		The <a href="/article/stock-trader-project-writeup/">project write-up</a> covers what it found and what a rebuild should change.
+		The <a href="/article/stock-trader-project-writeup/">project write-up</a> covers what it found, what went wrong, and how to test the idea properly.
 	</p>
 	<p>
-		<a href="https://www.linkedin.com/in/michealpetrillo" target="_blank" rel="noopener noreferrer">Connect with Michael on LinkedIn</a>
+		<a href={AUTHOR_LINKEDIN_URL} target="_blank" rel="noopener noreferrer">Connect with Michael on LinkedIn</a>
+	</p>
+	<p>
+		Articles are drafted with AI. Michael chooses the topics and approves every piece before it's published.
 	</p>
 
 	<h2>The Three Principles</h2>
@@ -63,6 +75,7 @@ const articleGroups = groupByPrimaryTag(articles);
 		Anyone who works with data and wants to produce analysis that decision-makers actually trust and use:
 	</p>
 	<ul>
+		<li><strong>Data leaders</strong> deciding what to measure, what to pay for, and what to stop maintaining.</li>
 		<li><strong>Analysts</strong> who want their work to have more impact with less overhead.</li>
 		<li><strong>Developers</strong> building data features who need to communicate findings to non-technical stakeholders.</li>
 		<li><strong>Researchers</strong> who want their methodology to be reproducible and their conclusions defensible.</li>
@@ -99,7 +112,7 @@ const articleGroups = groupByPrimaryTag(articles);
 
 	<h2>Legal</h2>
 	<ul>
-		<li><a href="/privacy/">Privacy Policy</a> — how this site handles cookies and advertising data</li>
+		<li><a href="/privacy/">Privacy Policy</a> — what this site collects and which cookies it sets</li>
 		<li><a href="/terms/">Terms of Use</a> — content license, disclaimers, and site policies</li>
 	</ul>
 </Layout>
