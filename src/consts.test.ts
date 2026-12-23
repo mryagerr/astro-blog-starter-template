@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { SITE_TITLE, SITE_DESCRIPTION, AUTHOR_NAME, AUTHOR_PATH, AUTHOR_SAME_AS } from './consts';
+import { SITE_TITLE, SITE_DESCRIPTION, AUTHOR_NAME, AUTHOR_PATH, AUTHOR_LINKEDIN_URL, AUTHOR_SAME_AS } from './consts';
 
 describe('site constants', () => {
 	it('SITE_TITLE is "Low Hanging Data"', () => {
@@ -25,6 +25,11 @@ describe('author constants', () => {
 
 	it('AUTHOR_PATH points at the About page with a trailing slash', () => {
 		expect(AUTHOR_PATH).toBe('/about/');
+	});
+
+	it('AUTHOR_LINKEDIN_URL is a LinkedIn profile, and is listed in AUTHOR_SAME_AS', () => {
+		expect(AUTHOR_LINKEDIN_URL).toMatch(/^https:\/\/www\.linkedin\.com\/in\/[\w-]+$/);
+		expect(AUTHOR_SAME_AS).toContain(AUTHOR_LINKEDIN_URL);
 	});
 
 	it('AUTHOR_SAME_AS contains only absolute https URLs', () => {

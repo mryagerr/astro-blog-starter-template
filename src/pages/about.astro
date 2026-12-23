@@ -1,6 +1,7 @@
 ---
 import { getCollection } from 'astro:content';
 import Layout from '../layouts/BlogPost.astro';
+import { AUTHOR_LINKEDIN_URL } from '../consts';
 import { TAG_LABELS, TAG_SLUGS } from '../utils/contentSchema';
 import { groupByPrimaryTag } from '../utils/groupByPrimaryTag';
 
@@ -33,7 +34,7 @@ const articleGroups = groupByPrimaryTag(articles);
 		The <a href="/article/stock-trader-project-writeup/">project write-up</a> covers what it found and what a rebuild should change.
 	</p>
 	<p>
-		<a href="https://www.linkedin.com/in/michealpetrillo" target="_blank" rel="noopener noreferrer">Connect with Michael on LinkedIn</a>
+		<a href={AUTHOR_LINKEDIN_URL} target="_blank" rel="noopener noreferrer">Connect with Michael on LinkedIn</a>
 	</p>
 
 	<h2>The Three Principles</h2>
