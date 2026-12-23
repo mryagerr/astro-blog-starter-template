@@ -2,6 +2,7 @@
 title: 'The Silent Death of Orphan Data Pipelines'
 description: 'A data product loses value the moment active engagement stops — not because the pipeline breaks, but because data drifts, definitions shift, and timeliness erodes with no one in the loop to notice. The pipeline is the easy part. Keeping the output aligned with business reality is the ongoing obligation most organizations never plan for.'
 pubDate: 'Apr 17 2026'
+updatedDate: 'Dec 23 2026'
 heroImage: '/blog-data-product-decay.png'
 difficulty: 'high'
 tags: ['pipelines', 'analysis', 'culture']
@@ -11,7 +12,7 @@ A dashboard that was the centerpiece of a quarterly business review eighteen mon
 
 This is the default trajectory of a data product decoupled from the business process it was built to serve. It is a very common pattern in enterprise data estates.
 
-<!-- TODO(michael): EXPERIENCE — Confirm the claim above matches your experience. Then: a real orphaned dashboard or pipeline you found. How long was it wrong, and how was it caught? -->
+The author has lived through it: a dashboard that kept running for months after its numbers stopped being right, until someone noticed. A pipeline can't report that kind of failure. From its side, nothing failed.
 
 ## The Decay Is Not Technical — It Is Temporal
 

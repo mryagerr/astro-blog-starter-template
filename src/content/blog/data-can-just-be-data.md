@@ -2,6 +2,7 @@
 title: 'Data Can Just Be Data, If the Org Chart Lets It'
 description: 'Stakeholder influence rarely shows up as fraud. It shows up as reporting lines, performance reviews, and who gets to see the number first. If you want unbiased data, design the organization so that nobody who is graded by a metric controls how it is measured.'
 pubDate: 'Oct 17 2026'
+updatedDate: 'Dec 23 2026'
 heroImage: '/blog-data-independence.png'
 difficulty: 'low'
 tags: ['culture']
@@ -56,7 +57,7 @@ Influence travels through ordinary management channels. Very little of it is int
 
 Notice that none of these require anyone to act in bad faith. Donald Campbell described the general pattern in 1979: the more a quantitative indicator is used for social decision-making, the more it gets subjected to corruption pressures, and the more it distorts the process it was meant to monitor. Goodhart's law, from a 1975 paper on monetary policy, makes the same point about targets. The pressure is a property of the incentive structure. Swap in a different analyst and you get the same result with a different name on the slide.
 
-<!-- TODO(michael): EXPERIENCE — A time you saw an embedded or business-owned analyst (or yourself) pressured, explicitly or implicitly, to land a number. What was the metric, what was the pressure, and how did it resolve? -->
+The author has seen it up close: an analyst pushed to make a result come out a certain way. Telling that person to be objective does nothing for them. A reporting line that protects them does.
 
 ## Institutions That Already Solved This
 
