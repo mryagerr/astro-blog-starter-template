@@ -1,84 +1,91 @@
 ---
 title: 'How BD Used AWS to Stop Guessing When Medical Devices Would Fail'
-description: "A look at Becton Dickinson's MPAR system — a real-world example of turning device telemetry into proactive maintenance intelligence using AppFlow, Lambda, Athena, and QuickSight."
+description: 'The short version of a case study Michael Petrillo wrote as Lead Data Scientist at Becton Dickinson, published by AWS in 2022: a system that emails technicians a diagnosis before they arrive on site.'
 pubDate: 'Mar 25 2026'
+updatedDate: 'Dec 23 2026'
 heroImage: '/blog-aws-iot.png'
 tags: ['projects', 'analysis']
 ---
 
-Michael Petrillo — the same data scientist behind the Reddit-based stock prediction work covered [elsewhere on this site](/article/stock-trader-project-writeup/) — published an AWS case study in 2022 that deserves more attention than it got. It's a clean, real-world example of the low-hanging-fruit philosophy applied to a high-stakes domain: keeping medical devices online in hospitals.
+In May 2022, the AWS for Industries blog published [Reducing Device Downtime Using Actionable Intelligence on AWS](https://aws.amazon.com/blogs/industries/reducing-device-downtime-using-actionable-intelligence-on-aws/), a case study Michael Petrillo wrote as Lead Data Scientist at Becton Dickinson (BD). It describes a system that emails field technicians a diagnosis of a medical device before they arrive to fix it.
 
-The article: [Reducing Device Downtime Using Actionable Intelligence on AWS](https://aws.amazon.com/blogs/industries/reducing-device-downtime-using-actionable-intelligence-on-aws/), co-authored with Stephanie Dattoli of AWS.
+This is the short version, plus what other data teams can take from it.
 
 ---
 
 ## The Problem
 
-Becton Dickinson (BD) makes medication management devices used in hospitals — the kind of equipment nurses depend on to deliver care to patients. Like all physical devices, they require maintenance. Unlike a laptop that you can swap out, a medication management system going offline mid-shift creates a real patient care problem.
+BD makes medication management devices used in hospitals, the kind of equipment nurses depend on to deliver care. Like all physical devices, they need maintenance. Unlike a laptop you can swap out, a medication management system that goes offline mid-shift creates a real patient care problem.
 
-The tension is obvious: devices need maintenance, but maintenance requires downtime, and downtime is unacceptable. BD's field service technicians were being dispatched reactively — showing up to diagnose a problem, then fixing it, all while the device sat offline. The diagnosis step was the waste.
+The tension is obvious: devices need maintenance, maintenance requires downtime, and downtime is unacceptable. BD's field service technicians were being dispatched reactively. They would show up, diagnose the problem, then fix it, all while the device sat offline. The diagnosis step was the waste.
 
-The hypothesis was straightforward: **if you know what's wrong before you arrive, you spend less time figuring it out and more time fixing it.** That's not a radical idea. It's just good operations. The hard part is building the data pipeline to support it.
+The hypothesis was straightforward: **if you know what's wrong before you arrive, you spend less time figuring it out and more time fixing it.** That isn't a radical idea. It's good operations. The hard part is building the data pipeline to support it.
 
 ---
 
 ## The Solution: MPAR
 
-BD's DataOps team built the **Machine Performance Assessment Report (MPAR)** — a system that generates plain-language intelligence reports for field technicians before they arrive on-site.
+BD's DataOps team built the **Machine Performance Assessment Report (MPAR)**, which writes plain-language reports for field technicians before they arrive on site.
 
-The workflow is worth walking through because it's a good example of composing AWS managed services rather than building from scratch:
+The workflow is a good example of combining managed AWS services instead of building from scratch:
 
-1. **Amazon AppFlow** monitors Salesforce for new work order assignments. When a technician is dispatched, AppFlow fires.
-2. **AWS Lambda** (first function) pulls device telemetry, runs it through pre-built ML models, and translates the outputs into a readable summary — not a dashboard, an *email* the technician can read on the way to the site.
-3. **AWS Lambda** (second function) generates a prioritized list of proactive maintenance opportunities — things the technician can fix while already on-site, before they become the next work order.
-4. **Amazon Athena + QuickSight** handle the fleet-level view — ad hoc queries against device telemetry data, surfaced in dashboards for the DataOps and Global Support teams to monitor trends and spot potentially unreported usability issues.
+1. **Amazon AppFlow** watches Salesforce for new work orders. When a technician is assigned, it starts the process.
+2. **AWS Lambda** (first function) pulls the device's telemetry, runs it through pre-built machine learning models, and turns the output into a readable summary. That summary arrives as an *email* the technician can read on the way.
+3. **AWS Lambda** (second function) lists proactive maintenance: things the technician can fix while already there, before they become the next work order.
+4. **Amazon Athena and QuickSight** provide the view across all devices. Athena queries the telemetry, and QuickSight dashboards let the DataOps and Global Support teams follow trends and spot usability issues nobody has reported.
 5. **Amazon CloudWatch** monitors the reporting pipeline itself.
 
-The system now deploys hundreds of emails daily to field service teams.
+When the case study was published, the system was sending hundreds of emails a day to field service teams.
 
 ---
 
-## What's Actually Interesting Here
+## What It Achieved
 
-A few things stand out from a data practice perspective.
+Twelve months after the dashboards launched, the case study reported substantial adoption by field service teams. It also reported faster maintenance, more device uptime, and material savings for BD and its customers.
 
-**They shipped emails, not dashboards.** This is underrated. A technician heading to a customer site doesn't open a BI dashboard. They open their phone. The decision to translate ML outputs into plain-language email reports — rather than building a portal nobody would log into — is the kind of call that separates projects that get used from projects that get demoed once and abandoned.
-
-**The ML outputs feed humans, not automation.** MPAR doesn't auto-schedule maintenance or auto-dispatch technicians. It gives field service humans better information before they make decisions. This is a defensible design choice for a medical device context — you want a person in the loop — but it's also just a more achievable first version of a system. Automating the decision comes later, after you've validated that the insights are reliable.
-
-**Two Lambda functions with distinct jobs.** One handles reactive diagnosis (what's wrong with this specific device on this work order), one handles proactive opportunity identification (what else should we fix while we're there). Keeping those concerns separate means each can be improved independently. This is the kind of architectural discipline that pays off when requirements change.
-
-**They measured adoption, not just accuracy.** The article notes "substantial adoption by field-services teams" after 12 months. This is the right metric. A model with 90% accuracy that nobody uses is worth less than a model with 80% accuracy that changes how technicians work every day.
+It doesn't publish figures for any of these, so read them as direction, not size.
 
 ---
 
-## The Quote That Captures It
+## What Other Data Teams Can Take From It
+
+**Technicians get an email, not a login.** A technician heading to a customer site doesn't open a BI tool. They open their phone. The dashboards serve the teams at a desk, and the diagnosis goes out as a plain-language email. That is the kind of call that separates projects that get used from projects that get demoed once and abandoned.
+
+**The models inform people. They don't replace them.** MPAR doesn't schedule maintenance or dispatch technicians on its own. It gives people better information before they decide. That is a defensible choice for medical devices, where you want a person in the loop, and it's also a more achievable first version. Automating the decision can come later, once the insights have proven reliable.
+
+**Two functions, two jobs.** One handles diagnosis: what's wrong with this device, on this work order. The other handles prevention: what else to fix while you're there. Keeping them apart means each can be improved without breaking the other.
+
+**Adoption counted as a result.** This is the right thing to measure. A model with 90% accuracy that nobody uses is worth less than one with 80% accuracy that changes how technicians work every day.
+
+---
+
+## Build Only What's Yours
 
 > "We only code the parts that aren't already done for us (by AWS) and that saves us so much time... It's like Legos and you can build great things for pennies on the dollar — that's the beauty — do it quickly, at a low cost, so we can focus on delivering a better customer experience."
 >
 > — Warren Hall, Software Engineering Manager at BD
 
-This is exactly the low-hanging-fruit argument applied to infrastructure. Don't rebuild the event trigger, the workflow integration, the query engine, or the visualization layer. Those are solved problems. Use AppFlow, Lambda, Athena, and QuickSight. Code the part that's uniquely yours: the ML model that understands your device telemetry, and the business logic that turns its output into something a technician can act on.
+This is the low-hanging-fruit argument applied to infrastructure. Don't rebuild the event trigger, the workflow integration, the query engine, or the visualization layer. Those are solved problems. Code the part that's uniquely yours: the model that understands your devices, and the logic that turns its output into something a technician can act on.
 
 ---
 
 ## The Broader Pattern
 
-The MPAR project follows a pattern that comes up repeatedly in successful DataOps work:
+MPAR follows a pattern that comes up repeatedly in successful data work:
 
-1. **Start with the human workflow.** BD began by engaging deeply with field technicians and customers to understand what they actually needed — not what data science could theoretically provide.
-2. **Use existing data first.** The solution leverages telemetry already collected by in-field devices. No new sensors, no new data collection infrastructure.
-3. **Ship something people will actually use.** An email. Not a dashboard, not an app, not a portal. An email that shows up when a work order is assigned.
-4. **Measure operational impact, not model metrics.** Device uptime and field service efficiency, not AUC.
+1. **Start with the human workflow.** BD began by working with field technicians and customers to learn what they needed, not what data science could theoretically provide.
+2. **Use the data you already have.** The devices were already sending telemetry. The solution needed no new sensors and no new collection infrastructure.
+3. **Ship something people will actually use.** An email that shows up when a work order is assigned.
+4. **Measure the operation, not the model.** Device uptime and technician time, not AUC.
 
-The field service technician quote that closes the article says it best:
+Petrillo's closing line puts the bar where it belongs:
 
-> "When our field service technicians demand to know when they can start using the tool, we'll know we've got it right." — Michael Petrillo
+> "When our field service technicians demand to know when they can start using the tool, we'll know we've got it right."
 
-That's the bar. Not whether the model is statistically significant. Whether the people who need it are asking for it.
+Not whether the model is statistically significant. Whether the people who need it are asking for it.
 
 ---
 
 **Further reading:**
-- [Can Reddit Predict Stock Moves?](/article/stock-trader-project-writeup/) — another project by the same author: a stock prediction model, what went wrong with it, and how to test one properly.
-- Original article: *Reducing Device Downtime Using Actionable Intelligence on AWS* — Petrillo, Dattoli & McCallion, AWS Industries Blog, May 2022.
+- The original: [Reducing Device Downtime Using Actionable Intelligence on AWS](https://aws.amazon.com/blogs/industries/reducing-device-downtime-using-actionable-intelligence-on-aws/), AWS for Industries blog, May 12, 2022. Guest-authored by Michael Petrillo, with Stephanie Dattoli and Brian McCallion.
+- [Can Reddit Predict Stock Moves?](/article/stock-trader-project-writeup/): another project by the same author, what went wrong with it, and how to test the idea properly.
