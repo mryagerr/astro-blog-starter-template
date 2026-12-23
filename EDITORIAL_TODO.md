@@ -29,6 +29,7 @@ Total: 13 (7 EXPERIENCE, 6 SOURCE).
 | Homepage and About | What is your current job title, and should the site say it? Both pages name only the Becton Dickinson role. |
 | `article/bd-mpar-aws-device-downtime` | Compare both quotes with the original AWS post. |
 | `article/tool-job-fit` | Open the four pricing and usage links in the warehouse passage and confirm the figures. |
+| `article/stock-trader-project-writeup` | Do you still have the scripts or datasets behind Table 2 of the thesis? They would settle whether the reversed time shift in the published code affected the results. |
 | `/projects/stackoverflow-monitoring/` | The page says 12.4% of developers used COBOL in 2024. Stack Overflow's own surveys put it at 0.57% (2022) and 1.1% (2026). Re-run the numbers or take the page down. |
 | `public/ads.txt` | Delete it once the AdSense account is closed. |
 
@@ -43,7 +44,7 @@ Total: 13 (7 EXPERIENCE, 6 SOURCE).
 | How are articles made? | One line on About | "Articles are drafted with AI. Michael chooses the topics and approves every piece before it's published." |
 | Overlapping articles? | Merge | Seven became three (`fear-the-black-box`, `building-your-first-data-pipeline`, `stock-trader-project-writeup`); old URLs 301-redirect. |
 | Posts vs Articles | Option 1 | Posts merged into Articles under "Project Writeups" (`projects` tag), "Welcome to Posts" deleted, `/posts/…` 301-redirected (`public/_redirects`), Posts nav tab removed, CLAUDE.md updated |
-| Source of the multi-year 30-min data and the 54% / 37,636-row results? | Unknown | Unverifiable numbers, feature ranking and Granger conclusions removed. The write-up is built around the 2020 thesis, the one verifiable source. A later review of the thesis code found two errors, a time shift in the wrong direction and a wrong ticker; the write-up explains both. |
+| Source of the multi-year 30-min data and the 54% / 37,636-row results? | Unknown | Unverifiable numbers, feature ranking and Granger conclusions removed. The write-up is built around the 2020 thesis, the one verifiable source. A later review of the thesis code found two errors, and the write-up explains both: a wrong ticker, which is in the results, and a time shift in the wrong direction, which may or may not be. |
 | Publish the thesis PDF and link the repo? | Yes | `public/petrillo-2020-thesis.pdf`, linked from `/about/` and the write-up; repo linked from the write-up |
 | Snowflake cost example in `tool-job-fit`: restore the specific figures? | Situation confirmed, figures not | The $30,000, 40 GB and "under two seconds" figures stay out. Replaced with Snowflake list prices, Fivetran's usage study and a measured run: TPC-H scale factor 100 (41.5 GB of Parquet from `tpchgen-cli`), DuckDB 2.0.1, 4 vCPUs, 16 GB, local disk, one query at a time. Median 5.9 s, slowest 13.7 s, total 132 s; 4 of 22 finished in under 2 s. |
 | First person? | No | bd-mpar post stays third person. First-person phrasing added in the earlier pass ("my thesis", "in my experience") and the homepage bio were converted to third person / neutral wording. First person that was already in older articles was left alone. |

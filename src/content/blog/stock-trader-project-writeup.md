@@ -9,7 +9,7 @@ tags: ['projects', 'analysis', 'collection']
 financialDisclaimer: true
 ---
 
-Does what people say on Reddit help predict what a stock does next? Michael Petrillo's 2020 master's thesis at Colorado State University Global, *Stock Change Prediction Utilizing Social Media Pools* ([PDF](/petrillo-2020-thesis.pdf), [code](https://github.com/mryagerr/reddit_monitoring_capstone)), set out to test it. The best Reddit data beat prices alone by one percentage point. That gap is too small to tell apart from luck, and a later review of the code turned up two mistakes that matter more than the gap does.
+Does what people say on Reddit help predict what a stock does next? Michael Petrillo's 2020 master's thesis at Colorado State University Global, *Stock Change Prediction Utilizing Social Media Pools* ([PDF](/petrillo-2020-thesis.pdf), [code](https://github.com/mryagerr/reddit_monitoring_capstone)), set out to test it. The best Reddit data beat prices alone by one percentage point. That gap is too small to tell apart from luck. A later review of the code also turned up two mistakes: one of the ten stocks was the wrong company, and the published version feeds its models prices from the future.
 
 This article covers what was built, what it found, what went wrong, which data sources are worth adding, and a test that would settle the question.
 
@@ -59,7 +59,9 @@ The idea behind it: Reddit discussion might carry information about near-term pr
 
 ### Two mistakes in the code
 
-**The price inputs came from after the target.** Each row was meant to combine a price change with the bars from 60 and 90 minutes earlier. A minus sign where a plus belonged paired it with the bars from 60 and 90 minutes *later*:
+**One of the ten symbols was the wrong company.** The code asks Yahoo for `TLSA`, which is Tiziana Life Sciences, a small biotech. Tesla is `TSLA`. This mistake reached the results: the thesis's accuracy table has a TLSA column. Working backward from its scores, that column also had fewer test rows than the other nine, which fits a thinly traded stock and doesn't fit Tesla.
+
+**The published code uses prices from the future.** Each row was meant to combine a price change with the bars from 60 and 90 minutes *earlier*. The script that builds the data has a minus sign where it needs a plus, so it pairs each bar with the ones from 60 and 90 minutes *later*:
 
 ```python
 # As published: gives a later bar an earlier label
@@ -69,15 +71,15 @@ df["Datetime"] = df["Datetime"] - pd.DateOffset(minutes=60)
 df["Datetime"] = df["Datetime"] + pd.DateOffset(minutes=60)
 ```
 
-So none of the models, with or without Reddit data, was predicting the next hour from the last one. They were working backward from prices nobody would have had yet.
+A model trained on that data isn't predicting the next hour. It's working backward from prices nobody would have had yet.
 
-**One of the ten symbols was the wrong company.** The code asks Yahoo for `TLSA`, which is Tiziana Life Sciences, a small biotech. Tesla is `TSLA`.
+It isn't certain that the thesis results have this second problem. The thesis names this repository as its code, but the two don't match exactly: the code holds out 33% of rows for testing, and the scores in the thesis's table only work out at 20%.
 
-Neither mistake shows in the results, which looked perfectly plausible. Both would have been caught by [tracing each number back to its source](/article/fear-the-black-box/).
+Neither mistake stands out in the finished numbers, which look perfectly plausible. Both would have been caught by [tracing each number back to its source](/article/fear-the-black-box/).
 
 ### Limits of the design
 
-Without those mistakes, the test still couldn't have answered the question.
+Even without those mistakes, the test couldn't have answered the question.
 
 **The gap is smaller than the noise.** Working backward from the published scores, most symbols had 95 test rows for r/StockMarket and 118 for the control. At that size, one standard error on the one-point gap is about 1.8 points. Chance alone would produce a gap at least that big more often than not.
 
@@ -129,7 +131,7 @@ ASOF LEFT JOIN wiki_daily w
     ON p.ticker = w.ticker AND p.ts >= w.available_at
 ```
 
-Without `available_at`, a 10:00 bar would see page views from the afternoon. That is the 2020 mistake again: an input from the future. Keep each input's own timestamp in the table, and refuse to train if any of them is late:
+Without `available_at`, a 10:00 bar would see page views from the afternoon. That is the same mistake as in the 2020 code: an input from the future. Keep each input's own timestamp in the table, and refuse to train if any of them is late:
 
 ```python
 late = features["available_at"] > features["ts"]
