@@ -145,6 +145,11 @@ textarea { width: 100%; font-size: 16px; }
 input    { font-size: 16px; }
 table    { width: 100%; }
 
+/* Added around every Markdown table by src/utils/rehypeScrollableTables.ts */
+.table-scroll { overflow-x: auto; }
+/* Five or more columns: scroll on a phone instead of squeezing to one word per line */
+.table-scroll table:has(th:nth-child(5)) { min-width: 40rem; }
+
 img {
 	max-width: 100%;
 	height: auto;

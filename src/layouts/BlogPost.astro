@@ -43,7 +43,7 @@ const showToc = tocHeadings.length >= 3;
 			main {
 				width: calc(100% - 2em);
 				max-width: 100%;
-				margin: 0;
+				margin: 0 auto;
 				padding: 0;
 			}
 
@@ -609,7 +609,7 @@ const showToc = tocHeadings.length >= 3;
 									<li class="related-card">
 										<a href={rp.href} aria-label={rp.title}>
 											<img
-												src={rp.heroImage ?? '/blog-placeholder-1.png'}
+												src={rp.heroImage ?? '/blog-og-default.png'}
 												alt={rp.title}
 												loading="lazy"
 												decoding="async"
