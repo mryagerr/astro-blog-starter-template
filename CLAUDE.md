@@ -92,10 +92,10 @@ File-based from `src/pages/`. SSR vs. prerender split is significant:
 
 | Route | File | Mode | Notes |
 |---|---|---|---|
-| `/` | `index.astro` | prerender | Hero + Start Here (4 articles hardcoded in `START_HERE_IDS`: `getting-started-with-data`, `excel-to-sql-low-hanging-fruit`, `organizing-data-with-sql`, `python-pandas-data-wrangling`) + Browse by Topic + Latest Articles (10 from `blog`) + Project Writeups (3 newest `blog` entries tagged `projects`) + bio |
+| `/` | `index.astro` | prerender | Hero + BD case study feature (links to `bd-mpar-aws-device-downtime` and the AWS original) + Start Here (4 essays hardcoded in `START_HERE_IDS`: `tool-job-fit`, `kpis-are-a-cultural-change`, `data-can-just-be-data`, `data-product-decay`) + Browse by Topic + Latest Articles (10 from `blog`) + Project Writeups (3 newest `blog` entries tagged `projects`) + bio |
 | `/article/` | `article/index.astro` | prerender | Listing of all `blog` entries |
 | `/article/{id}/` | `article/[...slug].astro` | prerender | Computes `readingTime`, `wordCount`, `relatedPosts` (over `blog` only), passes them to `BlogPost.astro` |
-| `/posts/…` | `public/_redirects` | static | 301s to `/article/…` (legacy Posts URLs) |
+| `/posts/…`, merged articles | `public/_redirects` | static | 301s to `/article/…` (legacy Posts URLs, and the four articles merged into others in Dec 2026) |
 | `/category/{slug}/` | `category/[slug].astro` | prerender | Per-tag landing page over `blog` only; `getStaticPaths` iterates `VALID_TAGS` and emits `TAG_SLUGS[tag]` |
 | `/projects/` | `projects/index.astro` | prerender | Hand-coded project list (not a collection) |
 | `/projects/stackoverflow-monitoring/` | `projects/stackoverflow-monitoring/index.astro` | prerender | Project deep-dive |
@@ -128,15 +128,19 @@ Required behaviors built in:
 - Table of Contents — desktop sticky sidebar (200px, hidden ≤900px) + mobile collapsible `<details>`. Activates only when ≥3 headings at depth ≤3. Active heading highlighted via scroll listener.
 - Share bar (X/Twitter, LinkedIn).
 - Related articles grid (3 cards) at end of prose.
-- "Get new articles" CTA with RSS and email links (no signup form until a real email provider is set up).
+- "Connect on LinkedIn" box at the end of the page (`AUTHOR_LINKEDIN_URL`). There is no mailing list; RSS is linked from the footer.
 
 ### `BaseHead.astro`
 
-Single source of truth for `<head>`: SEO meta, OG/Twitter cards, JSON-LD `Article` with a `Person` author (only when `type="article"` and `pubDate` is set; built by `src/utils/structuredData.ts`), standalone `Person` JSON-LD on `/about/`, RSS auto-discovery, Google Fonts (progressive load), Atkinson font preloads, Google AdSense (article pages only). **If the `image` prop is an SVG or omitted, it auto-substitutes `/blog-og-default.png`** — never pass an SVG; pass a 1200×630 PNG or omit.
+Single source of truth for `<head>`: SEO meta, OG/Twitter cards, JSON-LD `Article` with a `Person` author (only when `type="article"` and `pubDate` is set; built by `src/utils/structuredData.ts`), standalone `Person` JSON-LD on `/about/`, RSS auto-discovery, Google Fonts (progressive load), Atkinson font preloads, Google Analytics 4. **If the `image` prop is an SVG or omitted, it auto-substitutes `/blog-og-default.png`** — never pass an SVG; pass a 1200×630 PNG or omit.
 
 ### Markdown pipeline
 
-`astro.config.mjs` registers a custom rehype plugin (`src/utils/rehypeResponsiveImages.ts`) that adds `loading="lazy"` and `decoding="async"` to every `<img>` in Markdown/MDX (uses `??=` so it never overrides existing attrs). Extracted into `src/utils/` so it's unit-testable.
+`astro.config.mjs` registers three custom rehype plugins, kept in `src/utils/` so they're unit-testable:
+
+- `rehypeResponsiveImages` adds `loading="lazy"` and `decoding="async"` to every `<img>` in Markdown/MDX (uses `??=` so it never overrides existing attrs).
+- `rehypeScrollableTables` wraps every table in `<div class="table-scroll">`, so a wide table scrolls in its own box on a phone.
+- `rehypeStripComments` removes HTML comments, so `TODO(michael)` notes never reach the published page source.
 
 ```javascript
 // astro.config.mjs (current shape)
@@ -144,7 +148,7 @@ export default defineConfig({
   site: "https://lowhangingdata.com",
   trailingSlash: "always",
   integrations: [mdx()],
-  markdown: { rehypePlugins: [rehypeResponsiveImages] },
+  markdown: { rehypePlugins: [rehypeResponsiveImages, rehypeScrollableTables, rehypeStripComments] },
   adapter: cloudflare({ platformProxy: { enabled: true } }),
 });
 ```
@@ -160,6 +164,7 @@ SITE_TITLE        // "Low Hanging Data"
 SITE_DESCRIPTION  // One-line site tagline used in BaseHead and homepage
 AUTHOR_NAME       // "Michael Petrillo" (byline + JSON-LD)
 AUTHOR_PATH       // "/about/"
+AUTHOR_LINKEDIN_URL  // LinkedIn profile ("micheal" is the real spelling of the URL)
 AUTHOR_SAME_AS    // LinkedIn + GitHub profile URLs for schema.org sameAs
 ```
 
@@ -178,14 +183,14 @@ Each `.ts` here has a sibling `.test.ts`. Adding a utility without a test is a c
 | `formatDate.ts` | `formatDate()` ("Mar 15, 2024") + `getCurrentYear()` (mockable) |
 | `activeLink.ts` | `isActiveLink(href, pathname, baseUrl)` — strips `baseUrl`; root `/` only matches exactly |
 | `difficultyBadge.ts` | Maps `'low'`/`'high'` → label (with emoji) and CSS class |
-| `rehypeResponsiveImages.ts` | The rehype plugin imported by `astro.config.mjs` |
+| `rehypeResponsiveImages.ts`, `rehypeScrollableTables.ts`, `rehypeStripComments.ts` | The rehype plugins registered in `astro.config.mjs` (see Markdown pipeline) |
 | `structuredData.ts` | `buildPersonSchema()` / `buildArticleSchema()` for JSON-LD |
 | `groupByPrimaryTag.ts` | Groups articles by first tag (newest first) for the About page list |
 
 ### Other notable files
 
 - `docs/hero-image-specs.md` — specifications for creating 1200×630 PNG hero images (dimensions, safe zones, naming convention). Consult before creating new hero images.
-- `public/ads.txt` — Google AdSense publisher ID declaration; do not modify without coordinating AdSense account settings.
+- `public/ads.txt` — Google AdSense publisher ID declaration. The site no longer loads AdSense; do not modify or delete this file without coordinating AdSense account settings.
 - `public/robots.txt` — crawler rules.
 - `worker-configuration.d.ts` — auto-generated by `npm run cf-typegen`; do not edit manually.
 
@@ -198,7 +203,7 @@ These are project conventions enforced in code review — do not regress them:
 - **Header (`Header.astro`)** has exactly **3 tabs**: Home (`/`), Articles (`/article/`), About (`/about/`). Plus an integrated search form (action `/search/`) and a hamburger button (mobile only). Contact lives in the footer, not the header.
 - Header is `position: sticky; top: 0` with `backdrop-filter: blur(8px)` and `z-index: 100`. Do not use `position: fixed` (breaks SSR document flow).
 - All nav links must have visible `:hover` styles (the header uses an underline slide-in animation).
-- **Homepage (`index.astro`)** must keep: the Start Here section (4 articles by ID in `START_HERE_IDS`), the Browse by Topic grid (driven by `VALID_TAGS` × `TAG_SLUGS` × tag counts, computed from `blog` only), Latest Articles (10 from `blog`), and Project Writeups (3 from `blog` tagged `projects`).
+- **Homepage (`index.astro`)** must keep: the BD case study feature directly after the hero, the Start Here section (4 articles by ID in `START_HERE_IDS`), the Browse by Topic grid (driven by `VALID_TAGS` × `TAG_SLUGS` × tag counts, computed from `blog` only), Latest Articles (10 from `blog`), and Project Writeups (3 from `blog` tagged `projects`).
 - **Article reading width** is capped at `max-width: 680px` on `.prose`; the outer `.article-layout` allows up to `960px` to fit the ToC. Do not widen `.prose`.
 - **Dark mode** is required: every CSS custom property added to `:root` in `src/styles/global.css` must have a counterpart inside the `@media (prefers-color-scheme: dark)` block.
 - The scroll progress bar and ToC behavior in `BlogPost.astro` are required — do not remove.
@@ -217,7 +222,7 @@ Always run `npm run check` before `npm run deploy`.
 
 ## What not to do
 
-- Do not reintroduce a separate `posts` collection or `/posts/` routes; project write-ups are `blog` entries tagged `projects`. Keep the `/posts/…` 301s in `public/_redirects`.
+- Do not reintroduce a separate `posts` collection or `/posts/` routes; project write-ups are `blog` entries tagged `projects`. Keep the `/posts/…` and merged-article 301s in `public/_redirects`.
 - Do not register `@astrojs/sitemap` as an Astro integration; the sitemap is generated by `src/pages/sitemap.xml.ts` so category URLs can be enumerated. The package exists in `package.json` but must remain unregistered.
 - Do not add `export const prerender = true` to `rss.xml.ts` or `search.astro` — both must remain SSR on the Worker.
 - Do not bypass `TAG_SLUGS` / `SLUG_TO_TAG` when building category URLs — slugs differ from tag values for `culture`.
@@ -231,4 +236,8 @@ Always run `npm run check` before `npm run deploy`.
 - Do not change `astro.config.mjs`'s `site` URL without coordinating DNS.
 - Do not place test files outside the source's directory — `src/consts.test.ts` sits next to `src/consts.ts`; utility tests live in `src/utils/`.
 - Do not put new content outside `src/content/blog/`, the only registered collection directory.
+- Do not backdate `pubDate`. It is the day the article first goes live; later edits go in `updatedDate`.
+- Do not invent experiences, figures, quotes or sources. If only Michael can supply it, leave `<!-- TODO(michael): … -->` in the Markdown and list it in `EDITORIAL_TODO.md`.
+- Do not write articles in the first person. Michael's own experience is told in the third person ("the author has seen…").
+- Do not add ad scripts or new trackers without updating `privacy.astro`, which says the site shows no ads and names Google Analytics.
 - Do not skip `npm run check` before deploying.
