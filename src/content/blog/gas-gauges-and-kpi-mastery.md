@@ -1,7 +1,7 @@
 ---
 title: 'The Gas Gauge Is the Hardest Chart to Build'
 description: 'A gas gauge looks like the simplest visualization in the room. It is actually proof that you fully understand your metric — thresholds, context, and all. If you cannot build one, you do not know your KPI yet.'
-pubDate: 'Aug 25 2025'
+pubDate: 'Mar 28 2026'
 heroImage: '/blog-kpi-gauge.png'
 difficulty: 'low'
 tags: ['analysis']

@@ -1,7 +1,7 @@
 ---
 title: 'Building Your First Data Pipeline'
 description: 'Combine data collection, cleaning, and storage into a repeatable automated workflow that keeps your data fresh and organized.'
-pubDate: 'Mar 22 2025'
+pubDate: 'Mar 24 2026'
 heroImage: '/blog-pipeline.png'
 difficulty: 'high'
 tags: ['pipelines']

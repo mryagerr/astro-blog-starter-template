@@ -1,7 +1,7 @@
 ---
 title: 'Crawl, Walk, Run: Why Many Attempts Beat One Perfect Try'
 description: 'An incomplete-but-useful deliverable shipped today produces more business value than a complete deliverable shipped months later. Crawl-walk-run is the operational framework for analytical work that compounds stakeholder trust through sequenced iteration.'
-pubDate: 'Sep 11 2025'
+pubDate: 'Mar 30 2026'
 heroImage: '/blog-crawl-walk-run.png'
 difficulty: 'low'
 tags: ['culture']

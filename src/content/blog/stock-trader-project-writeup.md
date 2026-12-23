@@ -1,7 +1,7 @@
 ---
 title: 'Building a Stock Prediction Pipeline: What We Did and What We Learned'
 description: 'A project retrospective on predicting short-term stock moves from Reddit comment sentiment and 30-minute price data with an SVM classifier: what was built in 2020, what it found, and what a rebuild should change.'
-pubDate: 'Apr 02 2026'
+pubDate: 'Mar 25 2026'
 updatedDate: 'Oct 10 2026'
 heroImage: '/blog-stock-prediction.png'
 tags: ['projects', 'analysis']

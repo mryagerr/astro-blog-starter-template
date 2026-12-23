@@ -1,7 +1,7 @@
 ---
 title: 'Low-Hanging Data Sources for Stock Market Prediction'
 description: 'A curated list of freely accessible data sources and their supporting research literature for augmenting stock prediction models — starting with the easiest wins.'
-pubDate: 'Mar 24 2025'
+pubDate: 'Mar 24 2026'
 updatedDate: 'Oct 10 2026'
 heroImage: '/blog-stock-data-sources.png'
 difficulty: 'high'

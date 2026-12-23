@@ -1,7 +1,7 @@
 ---
 title: 'Write for the Executive. Survive the Analyst.'
 description: 'The best executive-facing analysis does two contradictory things at once: it collapses to a single clear recommendation fast enough to drive a decision, and it holds up under days of scrutiny from the team sent to stress-test it. Those two requirements pull against each other, but they can be reconciled, because one earns the other.'
-pubDate: 'Apr 27 2025'
+pubDate: 'Mar 29 2026'
 heroImage: '/blog-write-executive.png'
 difficulty: 'low'
 tags: ['culture']

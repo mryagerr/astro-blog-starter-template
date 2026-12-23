@@ -1,7 +1,7 @@
 ---
 title: 'Analytics Paints the Picture. It Does Not Prove the Story.'
 description: 'The job of analytics is to render reality clearly enough that the next move is obvious. Not to confirm the hunch in the room. Hyper-focusing from the start hides the elephant — and the elephant is usually the finding.'
-pubDate: 'May 14 2026'
+pubDate: 'May 15 2026'
 heroImage: '/blog-paint-picture.png'
 difficulty: 'low'
 tags: ['analysis', 'culture']
