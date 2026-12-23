@@ -24,11 +24,10 @@ Questions only Michael can answer. Each one is an invisible `<!-- TODO(michael):
 | `article/think-rest-create` | 52 | SOURCE | Cite the incubation research. Candidate to confirm: Sio, U. N., & Ormerod, T. C. (2009), "Does incubation enhance problem solving? A meta-analytic review," Psychological Bulletin. |
 | `article/think-rest-create` | 58 | SOURCE | Cite the sleep replay/consolidation and sleep-and-insight claims in this section. Candidate to confirm: Wagner, U., et al. (2004), "Sleep inspires insight," Nature. |
 | `article/think-rest-create` | 84 | SOURCE | Find a citation for "intention before sleep improves consolidation for that problem", or cut the sentence. |
-| `article/tool-job-fit` | 60 | EXPERIENCE | Is the "$30,000/month for ~40 GB" case (and the "under two seconds on an m5.xlarge" benchmark) something you saw or ran? If yes, restore the specific numbers with context (anonymized company, query shape, how it was measured). |
 | `article/write-for-the-executive-survive-the-analyst` | 16 | EXPERIENCE | A real exec readout where a reviewer found a hole (or didn't). Anonymized numbers. |
 | `page: index` | 47 | EXPERIENCE | Senior Staff data scientist; what you've built, in one line (for the hero). |
 
-Total: 21 (12 EXPERIENCE, 9 SOURCE).
+Total: 20 (11 EXPERIENCE, 9 SOURCE).
 
 ## Site-wide decisions
 
@@ -39,6 +38,7 @@ Total: 21 (12 EXPERIENCE, 9 SOURCE).
 | Posts vs Articles | Option 1 | Posts merged into Articles under "Project Writeups" (`projects` tag), "Welcome to Posts" deleted, `/posts/…` 301-redirected (`public/_redirects`), Posts nav tab removed, CLAUDE.md updated |
 | Source of the multi-year 30-min data and the 54% / 37,636-row results? | Unknown | Unverifiable numbers, feature ranking and Granger conclusions removed from the SVM article and the write-up; both now say the evaluation is being redone. The write-up was rebuilt around the 2020 thesis, the one verifiable source. |
 | Publish the thesis PDF and link the repo? | Yes | `public/petrillo-2020-thesis.pdf`, linked from `/about/`, the SVM article, the data-sources article and the write-up; repo linked from the write-up |
+| Snowflake cost example in `tool-job-fit`: restore the specific figures? | Situation confirmed, figures not | The $30,000, 40 GB and "under two seconds" figures stay out. Replaced with Snowflake list prices, Fivetran's usage study and a measured run: TPC-H scale factor 100 (41.5 GB of Parquet from `tpchgen-cli`), DuckDB 2.0.1, 4 vCPUs, 16 GB, local disk, one query at a time. Median 5.9 s, slowest 13.7 s, total 132 s; 4 of 22 finished in under 2 s. |
 | First person? | No | bd-mpar post stays third person. First-person phrasing added in the earlier pass ("my thesis", "in my experience") and the homepage bio were converted to third person / neutral wording. First person that was already in older articles was left alone. |
 
 ## Unaudited — findings
