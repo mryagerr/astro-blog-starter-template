@@ -6,6 +6,7 @@ Questions only Michael can answer. Each one is a `<!-- TODO(michael): … -->` c
 
 | Slug | Line | Type | Question |
 |---|---|---|---|
+| `article/90-percent-accurate-false-alarms` | 98 | EXPERIENCE | An alert or model output people stopped trusting because too many were wrong. Roughly what share were real, how did you find out people had stopped looking, and what changed? |
 | `article/agent-harness-for-data-engineering` | 195 | EXPERIENCE | Have you run an agent against a real pipeline? What did it catch, what scared you? |
 | `article/call-your-shot-feedback-loops` | 92 | EXPERIENCE | A time you (or a team) wrote a prediction down and missed. What was predicted, the actual result, and what you learned? |
 | `article/cdc-requires-roi-to-be-taken-seriously` | 93 | EXPERIENCE | A real CDC proposal you saw funded or killed, and the number that decided it. |
@@ -20,7 +21,7 @@ Questions only Michael can answer. Each one is a `<!-- TODO(michael): … -->` c
 | `article/think-rest-create` | 84 | SOURCE | Find a citation for "intention before sleep improves consolidation for that problem", or cut the sentence. |
 | `article/write-for-the-executive-survive-the-analyst` | 16 | EXPERIENCE | A real exec readout where a reviewer found a hole (or didn't). Anonymized numbers. |
 
-Total: 13 (7 EXPERIENCE, 6 SOURCE).
+Total: 14 (8 EXPERIENCE, 6 SOURCE).
 
 ## Questions with no marker in the source
 
