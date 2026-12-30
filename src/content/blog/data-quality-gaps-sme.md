@@ -2,6 +2,7 @@
 title: 'Leave the Ivory Castle: How SMEs Expose the Gaps Your Data Hides'
 description: 'Clean schemas and passing validation checks give analysts a false sense of security. The real data quality gaps live in the heads of subject matter experts — and paranoia is the skill that surfaces them.'
 pubDate: 'Apr 04 2026'
+updatedDate: 'Dec 30 2026'
 heroImage: '/blog-data-quality-gaps.png'
 difficulty: 'low'
 tags: ['culture']
@@ -56,9 +57,24 @@ These questions feel excessive. They aren't. They are the difference between a m
 
 The most damaging data quality issues are not the ones that produce errors. They are the ones that produce plausible-looking wrong numbers. A `status = 'active'` filter that includes dormant accounts from 2019 will never throw an exception. It will just make your retention metrics look better than they are, and someone will make a business decision based on them.
 
+The best-known example left Earth. In September 1999 NASA lost the [Mars Climate Orbiter](https://www.jpl.nasa.gov/news/mars-climate-orbiter-team-finds-likely-cause-of-loss/), a [$125 million](https://spectrum.ieee.org/why-the-mars-probe-went-off-course) spacecraft, because one team's software reported thruster data in pound-seconds and another team's software read it as newton-seconds. The values were off by a factor of about 4.45, and every one of them was a perfectly valid number. A specification said which unit to use. The file did not follow it, and nobody checked.
+
 ## What Happens When You Go to the Gemba
 
-Here is a concrete example of the pattern. You are building a report on active customer revenue. The data shows:
+Here is a small version of the pattern that you can run yourself, in [DuckDB](/article/working-with-parquet-and-duckdb/) or Postgres. The table holds five orders:
+
+```sql
+CREATE TABLE orders AS
+SELECT * FROM (VALUES
+  (101, DATE '2026-11-03',  500.00, 'active', 'customer'),
+  (101, DATE '2026-11-20', -500.00, 'active', 'customer'),
+  (102, DATE '2026-12-01',  300.00, 'active', NULL),
+  (103, DATE '2019-06-14',  900.00, 'active', 'customer'),
+  (900, DATE '2026-12-10', 5000.00, 'active', 'test')
+) AS t(customer_id, order_date, transaction_amount, customer_status, account_type);
+```
+
+You are building a report on active customer revenue:
 
 ```sql
 SELECT
@@ -66,10 +82,10 @@ SELECT
   SUM(transaction_amount) AS total_revenue
 FROM orders
 WHERE customer_status = 'active'
-GROUP BY customer_id
+GROUP BY customer_id;
 ```
 
-The query runs cleanly. The numbers look reasonable.
+The query runs cleanly. It finds four active customers and $6,200 in revenue. Nothing about it looks wrong.
 
 You go sit with the team that manages customer accounts and ask: *What does `customer_status = 'active'` actually mean?*
 
@@ -77,12 +93,12 @@ What you learn:
 
 1. **"Active" is never automatically changed.** When a customer stops ordering, no one updates the status. It only changes if someone manually archives it, which happens inconsistently.
 2. **Test accounts are in the production table.** They have realistic-looking data because the team uses them to demo the system to new hires.
-3. **Refunded orders are not removed.** They appear as negative transactions but still count toward the customer record.
+3. **Refunded orders are not removed.** The refund arrives as a second row with a negative amount.
 4. **There is a second status field** called `account_type` that distinguishes real customers from internal accounts. Nobody told you because it's been there so long they forgot it needed explaining.
 
 None of these show up in the schema. None of them fail a validation check. All of them corrupt your analysis.
 
-The query you actually want looks something like:
+The obvious response is to filter out everything you were just warned about:
 
 ```sql
 SELECT
@@ -92,12 +108,38 @@ FROM orders
 WHERE
   customer_status = 'active'
   AND account_type NOT IN ('internal', 'test')
-  AND last_transaction_date >= DATEADD(year, -2, CURRENT_DATE)
+  AND order_date >= DATE '2026-12-31' - INTERVAL '2 years'
   AND transaction_amount > 0  -- exclude refunds
-GROUP BY customer_id
+GROUP BY customer_id;
 ```
 
-You didn't find those filters in a data dictionary. You found them by asking.
+This one finds a single customer and $500. It is wrong twice, and it raises no error either time.
+
+Customer 101 bought something for $500 and returned it. Dropping the negative row turns a zero into $500 of revenue that does not exist. Refunds belong in the sum.
+
+Customer 102 is a real customer with a $300 order, and has disappeared. Their `account_type` is empty, and in SQL the test `NULL NOT IN ('internal', 'test')` is not true, so the row is dropped. Why is it empty? That takes a second conversation: the field was added years after the table, and nobody filled it in for the accounts that already existed.
+
+The query you actually want keeps the refunds and says what an empty `account_type` means:
+
+```sql
+SELECT
+  customer_id,
+  SUM(transaction_amount) AS net_revenue  -- refunds are negative, so leave them in
+FROM orders
+WHERE
+  customer_status = 'active'
+  AND COALESCE(account_type, 'customer') NOT IN ('internal', 'test')
+GROUP BY customer_id
+HAVING MAX(order_date) >= DATE '2026-12-31' - INTERVAL '2 years';  -- use CURRENT_DATE in production
+```
+
+| Query | Active customers | Revenue |
+|---|---|---|
+| The status filter alone | 4 | $6,200 |
+| Everything unusual filtered out | 1 | $500 |
+| After asking what the unusual rows mean | 2 | $300 |
+
+Five rows, three answers, no errors. You didn't find the right one in a data dictionary. You found it by asking, and then by asking again.
 
 ## How to Actually Do This: A Practical Approach
 
@@ -117,7 +159,7 @@ And then ask again, more specifically: *"Are there any records in here that shou
 
 Don't ask people to describe data in the abstract. Show them a sample. Pull 20–30 rows that cover the range of values and walk through them together. Rows that look totally normal to you will often prompt a reaction: *"Oh, that one — that's a manual override, those get entered differently."*
 
-This technique surfaces more issues in 20 minutes than most data quality documentation reviews surface in a month.
+Twenty minutes with real rows in front of both of you will often surface things that no document mentions.
 
 ### 4. Treat Every Field Definition as a Hypothesis
 
@@ -141,9 +183,9 @@ You don't always have time for a full SME interview before every analysis. But c
 
 ## The Cost of Skipping This
 
-The math here is not complicated. A data quality gap that goes undetected until it reaches a strategic decision costs orders of magnitude more than the conversation that would have caught it.
+The comparison is not complicated. The conversation costs an hour of two people's time. The gap costs whatever was decided on the wrong number, plus the work of finding out which other numbers share the problem.
 
-The uncomfortable version: every analyst who has worked in industry for more than a few years has a story about a report they were proud of, that was cited in a meeting, that turned out to be measuring something subtly different from what everyone thought. The numbers weren't wrong in a way the system could detect. They were wrong in a way that only the person who ran the process every day would recognize.
+The uncomfortable version: ask analysts who have been in industry for a few years, and many will have a story about a report they were proud of, that was cited in a meeting, that turned out to be measuring something subtly different from what everyone thought. The numbers weren't wrong in a way the system could detect. They were wrong in a way that only the person who ran the process every day would recognize.
 
 That person was available. They just weren't asked.
 
@@ -156,3 +198,9 @@ The ivory castle is comfortable. The data there always looks good. But good-look
 Leave the castle. Go find the person who owns the process. Sit with them for an hour. Ask the paranoid questions.
 
 The gaps are waiting to be found. The only question is whether you find them before or after someone builds something important on top of them.
+
+## Related Articles
+
+- **[Data Cleaning and Validation](/article/data-cleaning-and-validation/)** — The technical checks to run before the conversation, so that you can spend it on the questions only a person can answer.
+- **[Don't Build Analytical Castles on Sand](/article/analytics-technical-debt/)** — Where to write down what you learn, so that the next analyst does not have to ask again.
+- **[From Cheerleader to Quarterback: Why Data Professionals Must Be Half Subject Matter Expert](/article/from-cheerleader-to-quarterback/)** — What happens when these conversations become a habit.
