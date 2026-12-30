@@ -68,7 +68,7 @@ Then open the main image and the charts. They hold claims that no text search wi
 | Made-up example | Is it labelled as one, and do its numbers agree with each other? | Label it and recompute it |
 | The author's experience | Only the author knows | Leave a `TODO(michael)` note. Never fill it in |
 
-Read `references/failure-patterns.md` before judging Python, SQL, API clients, scheduled jobs or survey numbers. Each entry is a mistake found on this site, with the test that exposes it.
+Read `references/failure-patterns.md` before judging Python, SQL, API clients, scheduled jobs or survey numbers. It lists 50 mistakes found on this site. Eleven name the exact test that exposes them; for the others, run the code, redo the sum or open the source, and look for the result described.
 
 Many source sites are blocked in cloud sessions. A search result can support a paraphrase, but don't put quotation marks around words you haven't seen on the page. You can also ask the author to allow a host in the environment's network settings. Leave out what nothing confirms, and list in your report which facts rest on search results alone.
 

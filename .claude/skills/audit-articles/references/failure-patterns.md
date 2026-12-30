@@ -1,6 +1,6 @@
 # Mistakes found on this site
 
-Each entry was in a published article here, or was caught while correcting one. None looked wrong on the page. A test exposed them, so run the test instead of looking for the mistake by eye.
+Each entry was in a published article here, or was caught while correcting one. Running the code, redoing the sum or opening the source exposed them, so do that instead of looking for the mistake by eye. Where an entry says *Test:*, that is the quickest way to see it.
 
 Contents: [Any tutorial](#any-tutorial) · [Python and pandas](#python-and-pandas) · [API clients](#api-clients) · [Scheduled jobs](#scheduled-jobs) · [Streaming](#streaming) · [SQL and storage](#sql-and-storage) · [Numbers in prose](#numbers-in-prose) · [Sources and examples](#sources-and-examples) · [Images and layout](#images-and-layout)
 
