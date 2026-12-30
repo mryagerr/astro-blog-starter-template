@@ -1,7 +1,8 @@
 ---
 title: 'Data Careers Are Not Pokemon Evolutions'
-description: 'Data Analyst → Data Engineer → Data Scientist sounds like a clean progression, but the reality is messier, richer, and far more interesting than a linear evolution chain.'
+description: 'Analyst, then Engineer, then Scientist sounds like a ladder. Three years of survey data show that one of those steps raises pay and the other does not.'
 pubDate: 'Mar 28 2026'
+updatedDate: 'Dec 30 2026'
 heroImage: '/blog-data-careers.png'
 difficulty: 'low'
 tags: ['career']
@@ -24,6 +25,26 @@ A linear progression assumes that each role is strictly more advanced than the o
 - A **Data Analyst** who owns end-to-end data infrastructure, builds dashboards, and runs experiments often has more scope than Data Scientists at larger organizations.
 
 The roles are not a ranked ladder. They are better described as three overlapping responsibility areas, each with a distinct center of gravity but substantial overlap in required skills.
+
+## What the Pay Data Says
+
+If the ladder were real, pay and experience would rise at every step. The Stack Overflow Developer Survey asks people for their role, their pay and their years of work, so this can be checked.
+
+Median yearly pay in the United States, with the number of people who answered in brackets:
+
+| Role | 2024 | 2025 | 2026 |
+|---|---|---|---|
+| Data or business analyst | $100,000 (59) | $100,956 (61) | $89,000 (36) |
+| Data engineer | $150,000 (145) | $150,000 (119) | $165,000 (71) |
+| Data scientist | $159,000 (106) | $145,000 (90) | $148,000 (45) |
+
+**The step from Engineer to Scientist is not a promotion.** Scientists were paid more in 2024. Engineers were paid more in 2025 and 2026. Scientists do not have more experience either. Across all countries, in all three years, they averaged fewer years than the engineers did. In 2026 it was 13.0 years of work for scientists, 14.6 for analysts and 15.4 for engineers. The supposed final stage had the least experienced people.
+
+**The step out of analysis does raise pay.** Analysts were paid at least 30% less than either of the others in every year. That part of the ladder is real, and career advice that skips it is not honest. It does not show that analysts are beginners. In 2026 they had more years of work than the scientists.
+
+The samples are small, people report their own pay, and the survey mostly reaches software developers. In 2024 it also counted machine learning specialists as data scientists. So trust the pattern, not the exact dollars.
+
+*Source: Stack Overflow Developer Survey, Stack Exchange Inc., [2024 to 2026](https://github.com/StackExchange/Survey/tree/main/packages/archive), used under the [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/).*
 
 ## What Each Role Actually Owns
 
@@ -67,7 +88,7 @@ The linear model obscures a substantial shared skill base across all three roles
 
 The linear model also ignores entire categories of data work:
 
-**Analytics Engineer** — A hybrid role that lives between Analyst and Engineer. The job is building clean, reliable data models in the warehouse (usually with dbt) so Analysts can self-serve without needing Engineering tickets. This role didn't exist as a job title a decade ago and now it's one of the most in-demand positions on data teams.
+**Analytics Engineer** — A hybrid role that lives between Analyst and Engineer. The job is building clean, reliable data models in the warehouse (usually with dbt) so Analysts can self-serve without needing Engineering tickets. The title is young. The community around dbt [began using it in 2018](https://getdbt.com/analytics-engineering), and the [first formal description](https://www.datacouncil.ai/blog/emerging-data-roles-the-analytics-engineer) came in early 2019.
 
 **ML Engineer** — Closer to Software Engineer than Data Scientist. The job is deploying, scaling, and maintaining ML systems in production. A Data Scientist hands off a model; an ML Engineer makes it run reliably at scale. Heavy on software engineering fundamentals.
 
@@ -79,7 +100,7 @@ None of these roles fit the Analyst → Engineer → Scientist chain. They emerg
 
 ## Why the Linear Model Persists
 
-The linear model is appealing because it provides a roadmap. "I'm a Data Analyst, I want to grow, what should I do?" is an easier question to answer when the response is "become an Engineer or Scientist." Career content is simpler to write in stages and levels.
+The linear model is appealing because it provides a roadmap. "I'm a Data Analyst, I want to grow, what should I do?" is an easier question to answer when the response is "become an Engineer or Scientist." Career content is simpler to write in stages and levels. And the first step does pay more, which makes the rest of the ladder easy to believe.
 
 The model also reflects how some careers did develop in the early 2010s, when data teams were small and practitioners performed every function before specialization was possible. One person might have started in analysis, built pipelines out of necessity, and eventually prototyped models. That progression is a valid path through the role space — it is not the only one, and it does not describe the function as it operates today.
 
@@ -103,7 +124,7 @@ For a Data Analyst considering whether to move into Engineering or Science, the 
 - Which skills produce your highest-impact work?
 - Which gaps on the current team align with your capabilities?
 
-Engineering is the appropriate direction for practitioners who find systems work more compelling than business-facing analysis. Science is appropriate for those focused on prediction problems and statistical depth. Staying in Analysis — while going deeper on SQL, dbt modeling, or Python — is an equally valid path and often the highest-leverage one in business-critical roles.
+Engineering is the appropriate direction for practitioners who find systems work more compelling than business-facing analysis. Science is appropriate for those focused on prediction problems and statistical depth. Staying in Analysis — while going deeper on SQL, dbt modeling, or Python — is a valid path too, and often a high-impact one. Choose it knowing the pay gap above, and ask for pay that matches the decisions you influence.
 
 There is no final role. The objective is to identify the combination of skills and problems where the practitioner is most effective, then develop that combination deliberately rather than defaulting to a linear progression narrative.
 
