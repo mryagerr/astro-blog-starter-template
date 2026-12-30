@@ -17,3 +17,7 @@
 /article/building-a-stock-prediction-svm                /article/stock-trader-project-writeup/        301
 /article/low-hanging-data-sources-for-stock-prediction/ /article/stock-trader-project-writeup/        301
 /article/low-hanging-data-sources-for-stock-prediction  /article/stock-trader-project-writeup/        301
+
+# "Excel to SQL" was a published outline, not an article (Dec 2026).
+/article/excel-to-sql-low-hanging-fruit/                /article/organizing-data-with-sql/           301
+/article/excel-to-sql-low-hanging-fruit                 /article/organizing-data-with-sql/           301

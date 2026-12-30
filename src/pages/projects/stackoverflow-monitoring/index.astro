@@ -145,26 +145,6 @@ import Footer from '../../../components/Footer.astro';
 					</p>
 				</section>
 
-				<!-- ─── Sample output ───────────────────────────────────── -->
-				<section class="content-section">
-					<h2>Sample output</h2>
-					<p class="sample-note">Hype Gap report, truncated. Positive gap = engineers want it, companies have not adopted it. Negative gap = widely used, low desire to continue.</p>
-					<pre class="sample-output"><code>Hype Gap Report — Stack Overflow Developer Survey 2024
-Generated: 2024-11-03
-
-Technology           Want (%)   Used (%)     Gap   Direction
-────────────────────────────────────────────────────────────
-Rust                    29.8        8.4    +21.4   wanted
-Kotlin                  26.1        9.3    +16.8   wanted
-Go                      26.3       13.2    +13.1   wanted
-Elixir                  11.4        3.8     +7.6   wanted
-TypeScript              37.1       42.5     -5.4   regret
-PHP                      8.9       19.6    -10.7   regret
-COBOL                    1.2       12.4    -11.2   regret
-
-7 of 34 technologies shown. Full output: hype_gap_2024.csv</code></pre>
-				</section>
-
 				<!-- ─── Links ────────────────────────────────────────────── -->
 				<section class="content-section links-section">
 					<h2>Links</h2>
@@ -439,32 +419,6 @@ main {
 	color: var(--accent-dark);
 }
 
-/* ─── Sample output ──────────────────────────────────────────────── */
-.sample-note {
-	font-size: 0.82rem;
-	color: var(--caption);
-	margin: 0 0 0.75rem;
-	font-style: italic;
-}
-
-.sample-output {
-	margin: 0;
-	padding: 1.25rem 1.5rem;
-	background: rgba(var(--gray-light), 0.25);
-	border: 1px solid var(--rule);
-	border-radius: 6px;
-	overflow-x: auto;
-}
-
-.sample-output code {
-	font-family: var(--font-mono);
-	font-size: 0.8rem;
-	line-height: 1.65;
-	color: var(--ink);
-	background: none;
-	padding: 0;
-}
-
 /* ─── Links section ──────────────────────────────────────────────── */
 .links-list {
 	list-style: none;
@@ -519,12 +473,6 @@ main {
 @media (max-width: 480px) {
 	main {
 		padding: 2rem 0.75rem 3rem;
-	}
-	.sample-output {
-		padding: 1rem;
-	}
-	.sample-output code {
-		font-size: 0.72rem;
 	}
 }
 </style>
