@@ -1,5 +1,6 @@
+import { readdirSync, readFileSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
-import { rehypeResponsiveImages, type HastNode } from './rehypeResponsiveImages';
+import { pngSize, rehypeResponsiveImages, type HastNode } from './rehypeResponsiveImages';
 
 function makeImg(properties: Record<string, unknown> = {}): HastNode {
 	return { type: 'element', tagName: 'img', properties };
@@ -102,5 +103,54 @@ describe('rehypeResponsiveImages', () => {
 		expect(img.properties!.loading).toBe('lazy');
 		expect(p.properties!.loading).toBeUndefined();
 		expect(span.properties!.loading).toBeUndefined();
+	});
+});
+
+describe('image dimensions', () => {
+	const transform = rehypeResponsiveImages();
+
+	it('adds the real width and height of a PNG in public/', () => {
+		const img = makeImg({ src: '/blog-og-default.png' });
+		transform(makeTree([img]));
+		expect(img.properties!.width).toBe(1200);
+		expect(img.properties!.height).toBe(630);
+	});
+
+	it('does not override dimensions that are already set', () => {
+		const img = makeImg({ src: '/blog-og-default.png', width: 600 });
+		transform(makeTree([img]));
+		expect(img.properties!.width).toBe(600);
+		expect(img.properties!.height).toBeUndefined();
+	});
+
+	it.each(['https://example.com/a.png', '//example.com/a.png', '/missing.png', '/robots.txt', 'relative.png'])(
+		'leaves %s without dimensions',
+		(src) => {
+			const img = makeImg({ src });
+			transform(makeTree([img]));
+			expect(img.properties!.width).toBeUndefined();
+			expect(img.properties!.height).toBeUndefined();
+		},
+	);
+
+	it('returns null for a file that is not a PNG', () => {
+		expect(pngSize('public/robots.txt')).toBeNull();
+		expect(pngSize('public/no-such-file.png')).toBeNull();
+	});
+});
+
+describe('images used in articles', () => {
+	const dir = 'src/content/blog';
+	const used = readdirSync(dir)
+		.filter((file) => /\.mdx?$/.test(file))
+		.flatMap((file) =>
+			[...readFileSync(`${dir}/${file}`, 'utf8').matchAll(/!\[([^\]]*)\]\((\/[^)\s]+)\)/g)].map(
+				([, alt, src]) => ({ file, alt, src }),
+			),
+		);
+
+	it.each(used)('$src in $file exists and has alt text', ({ alt, src }) => {
+		expect(pngSize(`public${src}`)).not.toBeNull();
+		expect(alt.length).toBeGreaterThan(20);
 	});
 });
