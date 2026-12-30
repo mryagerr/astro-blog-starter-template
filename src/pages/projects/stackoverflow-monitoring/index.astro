@@ -2,14 +2,109 @@
 import BaseHead from '../../../components/BaseHead.astro';
 import Header from '../../../components/Header.astro';
 import Footer from '../../../components/Footer.astro';
+
+// Raw counts from the published 2026 results: [name, worked in it, want to].
+// Listed: everything that at least 5% of respondents had worked in, largest gap first.
+// Every percentage on the page is calculated from these, so check them against SCRIPT below.
+type Row = [name: string, used: number, wanted: number];
+
+const LANGUAGES: { answered: number; average: number; rows: Row[] } = {
+	answered: 14099,
+	average: 65,
+	rows: [
+		['Rust', 2542, 3711],
+		['Go', 2332, 2498],
+		['Assembly', 1020, 957],
+		['Swift', 831, 743],
+		['Kotlin', 1524, 1320],
+		['Ruby', 823, 584],
+		['Lua', 1327, 905],
+		['C', 3070, 1996],
+		['C++', 3425, 2225],
+		['PHP', 2490, 1077],
+		['C#', 3826, 2327],
+		['Java', 3885, 1849],
+		['PowerShell', 3472, 1222],
+		['TypeScript', 6171, 3879],
+		['Python', 8184, 4713],
+		['Bash/Shell', 7231, 3640],
+		['SQL', 8237, 4512],
+		['HTML/CSS', 8212, 4082],
+		['JavaScript', 8742, 3917],
+	],
+};
+
+const DATABASES: typeof LANGUAGES = {
+	answered: 12061,
+	average: 68,
+	rows: [
+		['DuckDB', 690, 811],
+		['BigQuery', 809, 598],
+		['Supabase', 933, 703],
+		['DynamoDB', 1116, 697],
+		['Elasticsearch', 1784, 1182],
+		['Oracle', 1135, 500],
+		['MongoDB', 2297, 1376],
+		['Redis', 3414, 2475],
+		['MariaDB', 2446, 1303],
+		['SQLite', 5083, 3471],
+		['PostgreSQL', 6984, 5296],
+		['Microsoft SQL Server', 3270, 1518],
+		['MySQL', 4235, 1846],
+	],
+};
+
+const signed = (points: number) => `${points < 0 ? '−' : '+'}${Math.abs(points).toFixed(1)}`;
+
+const TABLES = [
+	{ label: 'Language', ...LANGUAGES },
+	{ label: 'Database', ...DATABASES },
+].map(({ label, answered, average, rows }) => ({
+	label,
+	average,
+	rows: rows.map(([name, used, wanted]) => ({
+		name,
+		used: `${((100 * used) / answered).toFixed(1)}%`,
+		wanted: `${((100 * wanted) / answered).toFixed(1)}%`,
+		gap: signed((100 * (wanted - used)) / answered),
+		perHundred: Math.round((100 * wanted) / used),
+	})),
+}));
+
+const SCRIPT = `import json
+import urllib.request
+
+URL = ("https://raw.githubusercontent.com/StackExchange/Survey/main/"
+       "packages/archive/2026/json/technology.json")
+QUESTION, WANTED = "Languages", "DA_Language"   # or "Databases", "DA_Database"
+
+with urllib.request.urlopen(URL, timeout=60) as response:
+    survey = json.load(response)
+
+def counts(question, series):
+    return {row["response"].strip(): row["count"]
+            for row in survey[question]["data"]
+            if row["slice"] == 0 and row["series"] == series}
+
+answered = survey[QUESTION]["meta"]["slices"][0]["n"]
+used, wanted = counts(QUESTION, None), counts(WANTED, "Desired")
+
+print(f"{answered:,} people answered")
+for name in sorted(wanted, key=lambda n: used[n] - wanted[n]):
+    u, w = used[name], wanted[name]
+    if u / answered >= 0.05:
+        print(f"{name:24} used {u / answered:6.1%}  wanted {w / answered:6.1%}"
+              f"  gap {100 * (w - u) / answered:+6.1f}  per 100 users {100 * w / u:4.0f}")`;
+
+const ARCHIVE = 'https://github.com/StackExchange/Survey/tree/main/packages/archive';
 ---
 
 <!doctype html>
 <html lang="en">
 	<head>
 		<BaseHead
-			title="Stack Overflow Monitoring — Low Hanging Data"
-			description="A data pipeline tracking technology adoption trends from Stack Overflow data, the Developer Survey, PyPI stats, and the dbt Hub registry."
+			title="The 2026 Hype Gap: What Developers Use and What They Want — Low Hanging Data"
+			description="Which languages and databases do developers use, and which do they want? The 2026 Stack Overflow survey compared, with a short script to check every number."
 		/>
 	</head>
 	<body>
@@ -24,9 +119,9 @@ import Footer from '../../../components/Footer.astro';
 					<span aria-hidden="true">/</span>
 					<span>Stack Overflow Monitoring</span>
 				</nav>
-				<p class="hero-label">Open Source · Trends</p>
-				<h1 class="hero-title">Stack Overflow Monitoring</h1>
-				<p class="hero-summary">A data pipeline that tracks technology adoption trends by joining Stack Overflow's public data dump, the annual Developer Survey, PyPI download stats, and the dbt Hub registry.</p>
+				<p class="hero-label">Stack Overflow Monitoring · Open Source</p>
+				<h1 class="hero-title">The 2026 Hype Gap: What Developers Use and What They Want</h1>
+				<p class="hero-summary">Most "what's hot in data" lists reflect whoever has a marketing budget. This one compares two answers from the Stack Overflow Developer Survey: what people worked in over the past year, and what they want to work in next.</p>
 				<div class="hero-meta">
 					<span class="tech-tag">Python</span>
 					<span class="tech-tag">click</span>
@@ -39,133 +134,280 @@ import Footer from '../../../components/Footer.astro';
 
 			<div class="content">
 
-				<!-- ─── Problem ────────────────────────────────────────── -->
+				<!-- ─── Languages ──────────────────────────────────────── -->
 				<section class="content-section">
-					<h2>The problem</h2>
+					<h2>Programming languages</h2>
 					<p>
-						Most "what's hot in data" lists are vendor-driven or vibes-driven. They reflect
-						whoever has a marketing budget, not what engineers actually use or want to learn.
-						The signal-to-noise ratio on technology trend reporting is low enough that it is
-						nearly useless for any decision that involves real money — hiring, tooling investment,
-						training time.
+						The Hype Gap is the share of people who want to work in a language, minus the
+						share who already do. A positive number means that more people want it than use it.
 					</p>
+					<figure>
+						<img
+							src="/charts/languages-used-vs-wanted-2026.png"
+							width="1400"
+							height="1040"
+							loading="lazy"
+							decoding="async"
+							alt="Scatter chart of 50 programming languages. The share who worked in each language is on the horizontal axis and the share who want to is on the vertical axis. Rust, Go and Zig sit above the line where the two are equal. Python, SQL, HTML/CSS and JavaScript are far to the right and below the average line. PowerShell and PHP are the lowest for their size."
+						/>
+						<figcaption>
+							Each dot is one of the 50 languages in the survey. On the solid line, as many
+							people want a language as use it. The dashed line is the average: 65 people want
+							a language for every 100 who use it.
+						</figcaption>
+					</figure>
 					<p>
-						This project replaces that noise with a reproducible signal built from public, free,
-						primary sources. The inputs are the same data everyone ignores because joining them
-						takes an afternoon.
+						{LANGUAGES.answered.toLocaleString('en-US')} people answered the language question.
+						The table lists every language that at least 5% of them had worked in.
 					</p>
-				</section>
-
-				<!-- ─── What it produces ───────────────────────────────── -->
-				<section class="content-section">
-					<h2>What it produces</h2>
-
-					<h3>The Hype Gap report</h3>
-					<p>
-						The flagship output is a ranked table of technologies sorted by the delta between
-						"want to learn" and "used professionally" responses in the Stack Overflow Developer
-						Survey. A positive gap means engineers want it but companies have not adopted it.
-						A negative gap — the regret index — means it is widely used in production but
-						nobody would choose it if they had a vote. Both directions are useful.
-					</p>
-
-					<h3>Signals tracked</h3>
-					<table class="signals-table">
-						<thead>
-							<tr>
-								<th>Signal</th>
-								<th>Source</th>
-								<th>Insight</th>
-							</tr>
-						</thead>
-						<tbody>
-							<tr>
-								<td>Technology usage gaps</td>
-								<td>SO Developer Survey</td>
-								<td>"Used professionally" vs "Want to learn" delta</td>
-							</tr>
-							<tr>
-								<td>Community momentum</td>
-								<td>SO public data dump</td>
-								<td>Question volume, answer rates, tag velocity</td>
-							</tr>
-							<tr>
-								<td>Ecosystem growth</td>
-								<td>PyPI download stats</td>
-								<td>Real adoption vs marketing noise</td>
-							</tr>
-							<tr>
-								<td>dbt package trends</td>
-								<td>dbt Hub registry</td>
-								<td>Which data tools are actually growing</td>
-							</tr>
-						</tbody>
-					</table>
-
-					<p>Output formats are CSV, Markdown, and JSON. No paid APIs. No vendor data.</p>
-				</section>
-
-				<!-- ─── Data sources ───────────────────────────────────── -->
-				<section class="content-section">
-					<h2>Data sources</h2>
-					<ul class="sources-list">
+					<div class="gap-table-wrap">
+						<table class="gap-table">
+							<thead>
+								<tr>
+									<th scope="col">{TABLES[0].label}</th>
+									<th scope="col">Used</th>
+									<th scope="col">Want</th>
+									<th scope="col">Gap</th>
+									<th scope="col">Want per 100 users</th>
+								</tr>
+							</thead>
+							<tbody>
+								{TABLES[0].rows.map((row) => (
+									<tr>
+										<th scope="row">{row.name}</th>
+										<td>{row.used}</td>
+										<td>{row.wanted}</td>
+										<td>{row.gap}</td>
+										<td>{row.perHundred}</td>
+									</tr>
+								))}
+							</tbody>
+						</table>
+					</div>
+					<ul class="findings">
 						<li>
-							<strong>Stack Overflow Developer Survey</strong> — annual release, ~65,000 respondents.
-							<a href="https://insights.stackoverflow.com/survey" target="_blank" rel="noopener noreferrer">insights.stackoverflow.com/survey ↗</a>
+							<strong>Rust is the only widely used language with a large positive gap.</strong>
+							Go is just above zero. Among small languages, Zig stands out: 2.8% had worked in
+							it and 8.0% want to.
 						</li>
 						<li>
-							<strong>Stack Overflow public data dump</strong> — quarterly release via SEDE and archive.org.
-							<a href="https://archive.org/details/stackexchange" target="_blank" rel="noopener noreferrer">archive.org/details/stackexchange ↗</a>
+							<strong>Python is wanted by more people than any other language, and still comes
+							fifth from the bottom.</strong> That is an effect of popularity. On average, people
+							named 6.2 languages they had worked in and only 4.1 they wanted, so a popular
+							language almost always ends up negative.
 						</li>
 						<li>
-							<strong>pypistats.org public API</strong> — 180-day rolling download window, no auth required.
-							<a href="https://pypistats.org/api/" target="_blank" rel="noopener noreferrer">pypistats.org/api ↗</a>
-						</li>
-						<li>
-							<strong>dbt Hub registry</strong> — package metadata and download counts.
-							<a href="https://hub.getdbt.com" target="_blank" rel="noopener noreferrer">hub.getdbt.com ↗</a>
+							<strong>The last column corrects for that.</strong> The average is
+							{TABLES[0].average}. TypeScript and PowerShell have nearly the same gap, but
+							TypeScript scores 63 and PowerShell 35, the lowest of all 50 languages. The
+							correction has its own flaw: it flatters languages with very few users.
 						</li>
 					</ul>
 				</section>
 
-				<!-- ─── Methodology ─────────────────────────────────────── -->
+				<!-- ─── Databases ──────────────────────────────────────── -->
 				<section class="content-section">
-					<h2>Methodology</h2>
+					<h2>Databases</h2>
 					<p>
-						The pipeline fetches each source independently and normalizes technology names to a
-						shared slug list before joining. Survey data is the anchor: every technology in the
-						output must appear in at least one survey year. The hype gap is computed as
-						<code>(want_to_learn_pct − used_professionally_pct)</code> per technology per survey
-						year, then ranked descending. PyPI and dbt counts are joined on the slug and used as
-						secondary signals to distinguish "genuinely growing" from "genuinely declining"
-						regardless of survey sentiment. Refresh cadence is annual for the survey, quarterly
-						for the SO dump, and on-demand for PyPI and dbt. All intermediate files are written
-						to disk as CSV so any step can be rerun in isolation without re-fetching upstream
-						sources.
+						{DATABASES.answered.toLocaleString('en-US')} people answered the database question.
+						Again, the table starts at 5%.
+					</p>
+					<div class="gap-table-wrap">
+						<table class="gap-table">
+							<thead>
+								<tr>
+									<th scope="col">{TABLES[1].label}</th>
+									<th scope="col">Used</th>
+									<th scope="col">Want</th>
+									<th scope="col">Gap</th>
+									<th scope="col">Want per 100 users</th>
+								</tr>
+							</thead>
+							<tbody>
+								{TABLES[1].rows.map((row) => (
+									<tr>
+										<th scope="row">{row.name}</th>
+										<td>{row.used}</td>
+										<td>{row.wanted}</td>
+										<td>{row.gap}</td>
+										<td>{row.perHundred}</td>
+									</tr>
+								))}
+							</tbody>
+						</table>
+					</div>
+					<ul class="findings">
+						<li>
+							<strong>DuckDB is the only database in the table that more people want than use.</strong>
+							This site has <a href="/article/duckdb-for-financial-analysis/">a tutorial that uses it on
+							real stock prices</a>.
+						</li>
+						<li>
+							<strong>PostgreSQL and Microsoft SQL Server have nearly the same gap and are in very
+							different positions.</strong> For every 100 users, 76 people want PostgreSQL and 46
+							want SQL Server. The average is {TABLES[1].average}.
+						</li>
+					</ul>
+				</section>
+
+				<!-- ─── Trend ──────────────────────────────────────────── -->
+				<section class="content-section">
+					<h2>What changed since 2024</h2>
+					<p>The gap, in percentage points, for six languages:</p>
+					<div class="gap-table-wrap">
+						<table class="gap-table">
+							<thead>
+								<tr>
+									<th scope="col">Language</th>
+									<th scope="col">2024</th>
+									<th scope="col">2025</th>
+									<th scope="col">2026</th>
+								</tr>
+							</thead>
+							<tbody>
+								<tr><th scope="row">Rust</th><td>+16.2</td><td>+14.4</td><td>+8.3</td></tr>
+								<tr><th scope="row">Go</th><td>+9.6</td><td>+7.0</td><td>+1.2</td></tr>
+								<tr><th scope="row">TypeScript</th><td>−4.7</td><td>−11.7</td><td>−16.3</td></tr>
+								<tr><th scope="row">Python</th><td>−9.1</td><td>−18.6</td><td>−24.6</td></tr>
+								<tr><th scope="row">SQL</th><td>−13.6</td><td>−23.0</td><td>−26.4</td></tr>
+								<tr><th scope="row">JavaScript</th><td>−22.6</td><td>−32.5</td><td>−34.2</td></tr>
+							</tbody>
+						</table>
+					</div>
+					<p>
+						All six fell, two years in a row. People now name more languages that they use and
+						fewer that they want. The average "want per 100 users" went from 83 to 73 to 65.
+					</p>
+					<p>
+						One possible cause is the survey itself. In 2024 and 2025, the language question told
+						people to tick both boxes if they had worked in a language and wanted to continue. The
+						2026 version dropped that line and added a column about AI tools. The database question
+						kept the line, so it works as a check. From 2025 to 2026 its average fell from 76 to 68,
+						almost exactly as much. The new wording is therefore unlikely to be the main cause. The
+						survey does not say what is.
+					</p>
+				</section>
+
+				<!-- ─── Limits ─────────────────────────────────────────── -->
+				<section class="content-section">
+					<h2>What these numbers cannot tell you</h2>
+					<ul class="findings">
+						<li>
+							<strong>They do not describe all developers.</strong> People choose to take the survey,
+							and Stack Overflow finds most of them
+							<a href="https://github.com/StackExchange/Survey" target="_blank" rel="noopener noreferrer">through its own channels</a>.
+						</li>
+						<li>
+							<strong>They do not follow the same people.</strong> The language question had 60,171
+							answers in 2024, 31,771 in 2025 and 14,099 in 2026.
+						</li>
+						<li>
+							<strong>A negative gap is not dislike.</strong> Someone who is content with SQL may
+							simply not list it as something they want.
+						</li>
+						<li>
+							<strong>"Used" is not "adopted by companies".</strong> The question asks about extensive
+							development work over the past year, at a job or not.
+						</li>
+					</ul>
+				</section>
+
+				<!-- ─── Reproduce ──────────────────────────────────────── -->
+				<section class="content-section">
+					<h2>Check it yourself</h2>
+					<p>
+						This script needs nothing but Python. It downloads the published 2026 results and
+						prints the language table. Change the line with <code>QUESTION</code> to get the
+						databases.
+					</p>
+					<pre tabindex="0"><code>{SCRIPT}</code></pre>
+				</section>
+
+				<!-- ─── Pipeline ───────────────────────────────────────── -->
+				<section class="content-section">
+					<h2>The pipeline</h2>
+					<p>
+						The <a href="https://github.com/mryagerr/stackoverflow-monitoring" target="_blank" rel="noopener noreferrer">repository</a>
+						is a command-line tool that makes the same comparison from the raw survey file, and
+						collects signals from other public sources:
+					</p>
+					<div class="gap-table-wrap">
+						<table class="signals-table">
+							<thead>
+								<tr>
+									<th scope="col">Option</th>
+									<th scope="col">Reads</th>
+									<th scope="col">Reports</th>
+								</tr>
+							</thead>
+							<tbody>
+								<tr>
+									<td><code>--survey</code></td>
+									<td>The raw survey file, which you download first</td>
+									<td>The Hype Gap for each technology in it</td>
+								</tr>
+								<tr>
+									<td><code>--so-tags</code></td>
+									<td>Stack Exchange API</td>
+									<td>Questions per tag over the last 90 days</td>
+								</tr>
+								<tr>
+									<td><code>--pypi</code></td>
+									<td>pypistats.org API</td>
+									<td>Downloads in the last day, week and month</td>
+								</tr>
+								<tr>
+									<td><code>--dbt</code></td>
+									<td>dbt Hub registry</td>
+									<td>A list of packages</td>
+								</tr>
+							</tbody>
+						</table>
+					</div>
+					<p>
+						It does not produce exactly the figures above. The pipeline divides by everyone in the
+						survey file, including people who skipped a question, so its percentages come out
+						lower. The order of the languages by gap is the same. It also expects the column names
+						of the 2023 and 2024 files. Its tests cover the survey calculation but not the options
+						that call other websites, so treat those as a starting point.
 					</p>
 				</section>
 
 				<!-- ─── Links ────────────────────────────────────────────── -->
 				<section class="content-section links-section">
-					<h2>Links</h2>
+					<h2>Sources and links</h2>
 					<ul class="links-list">
 						<li>
-							<a href="https://github.com/mryagerr/stackoverflow-monitoring" target="_blank" rel="noopener noreferrer">
-								Repository — github.com/mryagerr/stackoverflow-monitoring
+							<a href="https://survey.stackoverflow.co/2026" target="_blank" rel="noopener noreferrer">
+								Stack Overflow Developer Survey 2026
 							</a>
 						</li>
 						<li>
-							<a href="https://github.com/mryagerr/stackoverflow-monitoring#usage" target="_blank" rel="noopener noreferrer">
-								Run instructions — README usage section
+							<a href={ARCHIVE} target="_blank" rel="noopener noreferrer">
+								Official survey archive, with the result files for every year
+							</a>
+						</li>
+						<li>
+							<a href="https://github.com/mryagerr/stackoverflow-monitoring#quickstart" target="_blank" rel="noopener noreferrer">
+								How to run the pipeline
+							</a>
+						</li>
+						<li>
+							<a href="/article/crawl-walk-run-building-engagement/">
+								Crawl, Walk, Run: the same data as a worked example
 							</a>
 						</li>
 						<li>
 							<a href="/about/#contact">
-								Questions or feedback — contact page
+								Questions or corrections
 							</a>
 						</li>
 					</ul>
-					<p class="license-note">Open source, actively maintained. MIT license.</p>
+					<p class="license-note">
+						Survey data: Stack Overflow Developer Survey, Stack Exchange Inc., used under the
+						<a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener noreferrer">Open Database License</a>.
+						Pipeline code: MIT license.
+					</p>
 				</section>
 
 			</div>
@@ -378,45 +620,94 @@ main {
 	white-space: nowrap;
 }
 
-/* ─── Sources list ───────────────────────────────────────────────── */
-.sources-list {
-	list-style: none;
-	padding: 0;
+/* ─── Number tables ──────────────────────────────────────────────── */
+.gap-table-wrap {
+	overflow-x: auto;
+	margin: 1rem 0 1.25rem;
+}
+
+.gap-table-wrap .signals-table {
 	margin: 0;
-	display: flex;
-	flex-direction: column;
-	gap: 0.9rem;
 }
 
-.sources-list li {
-	font-size: 0.92rem;
+.signals-table code {
+	white-space: nowrap;
+}
+
+.gap-table {
+	border-collapse: collapse;
+	font-size: 0.88rem;
+	font-variant-numeric: tabular-nums;
+}
+
+.gap-table th,
+.gap-table td {
+	padding: 0.45rem 0.75rem;
+	border-bottom: 1px solid var(--rule);
 	color: var(--ink);
+	line-height: 1.35;
+	text-align: right;
+}
+
+.gap-table thead th {
+	font-family: var(--font-mono);
+	font-size: 0.68rem;
+	font-weight: 600;
+	letter-spacing: 0.04em;
+	color: var(--caption);
+	border-bottom-width: 2px;
+	vertical-align: bottom;
+}
+
+.gap-table th:first-child {
+	text-align: left;
+}
+
+.gap-table tbody th {
+	font-weight: 500;
+}
+
+/* ─── Chart ──────────────────────────────────────────────────────── */
+.content-section figure {
+	margin: 1.25rem 0 1.5rem;
+}
+
+.content-section figcaption {
+	font-size: 0.85rem;
 	line-height: 1.55;
+	color: var(--caption);
+	margin-top: 0.6rem;
+}
+
+/* ─── Findings ───────────────────────────────────────────────────── */
+.findings {
 	padding-left: 1.2rem;
-	position: relative;
+	margin: 0;
 }
 
-.sources-list li::before {
-	content: '—';
-	position: absolute;
-	left: 0;
-	color: var(--accent);
-	font-family: var(--font-mono);
-	font-size: 0.8rem;
+.findings li {
+	font-size: 0.95rem;
+	line-height: 1.7;
+	color: var(--ink);
+	margin-bottom: 0.7rem;
 }
 
-.sources-list a {
-	font-family: var(--font-mono);
-	font-size: 0.78rem;
-	color: var(--accent);
-	text-decoration: none;
-	display: block;
-	margin-top: 0.15rem;
+.findings li:last-child {
+	margin-bottom: 0;
 }
 
-.sources-list a:hover {
-	text-decoration: underline;
-	color: var(--accent-dark);
+/* ─── Script ─────────────────────────────────────────────────────── */
+.content-section pre {
+	font-size: 0.82rem;
+	line-height: 1.55;
+	margin: 0;
+}
+
+.content-section pre code {
+	font-size: inherit;
+	background: none;
+	padding: 0;
+	border-radius: 0;
 }
 
 /* ─── Links section ──────────────────────────────────────────────── */
@@ -455,7 +746,7 @@ main {
 	color: var(--accent-dark);
 }
 
-.license-note {
+.content-section .license-note {
 	font-family: var(--font-mono);
 	font-size: 0.75rem;
 	color: var(--caption);
@@ -473,6 +764,15 @@ main {
 @media (max-width: 480px) {
 	main {
 		padding: 2rem 0.75rem 3rem;
+	}
+
+	.gap-table th,
+	.gap-table td {
+		padding: 0.45rem 0.35rem;
+	}
+
+	.gap-table {
+		font-size: 0.82rem;
 	}
 }
 </style>
