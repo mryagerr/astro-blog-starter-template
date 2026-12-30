@@ -189,6 +189,7 @@ Each `.ts` here has a sibling `.test.ts`. Adding a utility without a test is a c
 
 ### Other notable files
 
+- `.claude/skills/audit-articles/` — how to check, fix or write an article here, with the scripts for it: list the claims, run the code, sort a Search Console export, check the built site, look at a page on a phone, draw a main image. Claude Code loads it by itself for such requests, and `/audit-articles` starts it by hand. It finds pages through `src/content/blog/`, `/article/{id}/` and `public/_redirects`, so update its scripts if those change.
 - `docs/hero-image-specs.md` — specifications for creating 1200×630 PNG hero images (dimensions, safe zones, naming convention). Consult before creating new hero images.
 - `public/charts/` — charts and diagrams used inside articles: PNG, made by the code or data shown in the article. Use them as `![alt text](/charts/name.png)`; a test in `rehypeResponsiveImages.test.ts` fails if a file is missing, is not a PNG, or has alt text of 20 characters or fewer.
 - `public/ads.txt` — Google AdSense publisher ID declaration. The site no longer loads AdSense; do not modify or delete this file without coordinating AdSense account settings.

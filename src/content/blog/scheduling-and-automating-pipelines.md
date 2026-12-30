@@ -263,6 +263,7 @@ Automated pipelines will run multiple times. Some will overlap or run twice due 
 
 ```python
 # Idempotent inserts in SQLite, keyed on the table's PRIMARY KEY.
+# conn is an open sqlite3 connection; rows is a list of (ticker, date, close).
 # (pandas' to_sql has no "skip existing rows" option: `method` only accepts
 # None, "multi", or a callable, so do this with SQL directly.)
 

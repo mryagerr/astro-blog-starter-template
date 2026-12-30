@@ -1,0 +1,10 @@
+{
+  "title": ["Leave the Ivory Castle", "How SMEs Expose the Gaps Your Data Hides"],
+  "layout": "panels",
+  "items": [
+    { "big": "$6,200", "lines": ["The status filter alone", "4 customers"], "color": "red" },
+    { "big": "$500", "lines": ["Odd rows filtered out", "1 customer"], "color": "amber" },
+    { "big": "$300", "lines": ["After asking an expert", "2 customers"], "color": "green" }
+  ],
+  "caption": "the same five rows, three answers · example from the article"
+}

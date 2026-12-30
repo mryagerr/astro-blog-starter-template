@@ -2,6 +2,8 @@
 
 Specs for the 10 hero images currently scoring under 8/10. Each spec is meant to be handed to whatever design tool produced the existing 8–9/10 images (Figma/Sketch/etc.) so the new versions stay visually consistent with the rest of the set.
 
+New images don't need a design tool. `.claude/skills/audit-articles/scripts/make_hero.cjs` draws one from a short JSON file, using the colors and fonts below in larger sizes that survive on a phone. It refuses overlapping text and any number that the article doesn't contain.
+
 ## Shared brand tokens
 
 All hero images are **1200 × 630 PNG** (OG-compatible).

@@ -65,7 +65,7 @@ From the Search Console export of Dec 29, 2026. For 16 of the 17 articles, the l
 |---|---|---|
 | `/posts`, `/rss.xml`, `/sitemap.xml` | Not articles | Nothing. They are not meant to appear in search. |
 | `/projects/stackoverflow-monitoring/` | Its results table was invented (COBOL at 12.4%, against 1.1% in the official 2026 results) | Rebuilt on the official 2026 results, for languages and databases, with a script readers can run |
-| `article/working-with-parquet-and-duckdb` | Benchmark never run; 40,000 small files | Measured benchmark, one file per year |
+| `article/working-with-parquet-and-duckdb` | Benchmark never run; 40,000 small files; the examples read a file that readers didn't have | Measured benchmark; one file per year; a public price file to follow along with |
 | `article/visualizing-data-with-python` | No data, no pictures, columns that did not exist | Real prices, nine charts made by the code shown |
 | `article/duckdb-for-financial-analysis` | Results from unpublished made-up data; the price check missed 11 of 12 bad rows | Public file of 505 companies; each large price gap explained with a source |
 | `article/scheduling-and-automating-pipelines` | An hour early every winter; an import that no longer exists | Time zones and failure emails fixed and tested |
@@ -82,6 +82,16 @@ From the Search Console export of Dec 29, 2026. For 16 of the 17 articles, the l
 | `article/not-everyone-is-a-data-analyst` | Invented "one person in ten", also in the main image | Removed from both; evidence on filters and on patients reading their own results |
 | `article/data-landscape-facilitating-all-stakeholders` | John Deere example went beyond its source | Rewritten from the source; EU Data Act and the 2026 settlements |
 | `article/data-careers-are-not-pokemon-evolutions` | No evidence | Three years of US pay data |
+
+## Found with the audit-articles skill, not fixed
+
+These articles are not on Google's list. The problems turned up on December 30, 2026, while testing `.claude/skills/audit-articles/`.
+
+| Slug | Problem |
+|---|---|
+| `article/data-cleaning-and-validation` | Step 2 takes the median of `price` before Step 4 turns prices into numbers, so a value such as `18 USD` stops it. The `price_missing` flag is computed after the gaps are filled, so it is always 0. Step 3 keeps one row per user and date, then Step 6 insists that each user appears once. A missing price is flagged as an outlier. The folder `data/cleaned/` is never created. With `lazy=True`, pandera raises `SchemaErrors`, not `SchemaError`. Three calls are deprecated (pandas 3.1, pandera 0.37). |
+| `article/python-pandas-data-wrangling`, `article/organizing-data-with-sql`, `article/working-with-csv-and-json`, `article/data-cleaning-and-validation` | The code reads a file that the article never supplies or describes, so a reader can't follow along. |
+| `article/agent-harness-for-data-engineering` | `permissions.py` and `audit.py` use `ToolResult` without importing it, and the article doesn't say that its helper functions are placeholders. |
 
 ## Unaudited — findings
 

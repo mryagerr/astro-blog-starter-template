@@ -1,0 +1,12 @@
+{
+  "title": ["Start With Data Stakeholders", "Already Trust"],
+  "layout": "rows",
+  "items": [
+    { "name": "FRED", "note": "Federal Reserve Bank of St. Louis" },
+    { "name": "BLS", "note": "US jobs, wages and prices" },
+    { "name": "Census Bureau", "note": "American Community Survey" },
+    { "name": "World Bank", "note": "global development indicators" },
+    { "name": "data.gov", "note": "US government datasets" }
+  ],
+  "caption": "public sources your readers already know"
+}
