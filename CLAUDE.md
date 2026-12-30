@@ -92,7 +92,7 @@ File-based from `src/pages/`. SSR vs. prerender split is significant:
 
 | Route | File | Mode | Notes |
 |---|---|---|---|
-| `/` | `index.astro` | prerender | Hero + BD case study feature (links to `bd-mpar-aws-device-downtime` and the AWS original) + Start Here (4 essays hardcoded in `START_HERE_IDS`: `tool-job-fit`, `kpis-are-a-cultural-change`, `data-can-just-be-data`, `data-product-decay`) + Browse by Topic + Latest Articles (10 from `blog`) + Project Writeups (3 newest `blog` entries tagged `projects`) + bio |
+| `/` | `index.astro` | prerender | Hero (with a button that jumps to `#latest-articles`) + Start Here (4 essays hardcoded in `START_HERE_IDS`: `tool-job-fit`, `kpis-are-a-cultural-change`, `data-can-just-be-data`, `data-product-decay`) + Browse by Topic + Latest Articles (10 from `blog`: the 9 newest plus `bd-mpar-aws-device-downtime`, which always keeps a place, in date order) + Project Writeups (3 newest `blog` entries tagged `projects`) + bio |
 | `/article/` | `article/index.astro` | prerender | Listing of all `blog` entries |
 | `/article/{id}/` | `article/[...slug].astro` | prerender | Computes `readingTime`, `wordCount`, `relatedPosts` (over `blog` only), passes them to `BlogPost.astro` |
 | `/posts/…`, merged articles | `public/_redirects` | static | 301s to `/article/…` (legacy Posts URLs, and the four articles merged into others in Dec 2026) |
@@ -203,7 +203,7 @@ These are project conventions enforced in code review — do not regress them:
 - **Header (`Header.astro`)** has exactly **3 tabs**: Home (`/`), Articles (`/article/`), About (`/about/`). Plus an integrated search form (action `/search/`) and a hamburger button (mobile only). Contact lives in the footer, not the header.
 - Header is `position: sticky; top: 0` with `backdrop-filter: blur(8px)` and `z-index: 100`. Do not use `position: fixed` (breaks SSR document flow).
 - All nav links must have visible `:hover` styles (the header uses an underline slide-in animation).
-- **Homepage (`index.astro`)** must keep: the BD case study feature directly after the hero, the Start Here section (4 articles by ID in `START_HERE_IDS`), the Browse by Topic grid (driven by `VALID_TAGS` × `TAG_SLUGS` × tag counts, computed from `blog` only), Latest Articles (10 from `blog`), and Project Writeups (3 from `blog` tagged `projects`).
+- **Homepage (`index.astro`)** must keep: the hero button that jumps to Latest Articles, the Start Here section (4 articles by ID in `START_HERE_IDS`), the Browse by Topic grid (driven by `VALID_TAGS` × `TAG_SLUGS` × tag counts, computed from `blog` only), Latest Articles (10 from `blog`, always including `bd-mpar-aws-device-downtime` as an ordinary card), and Project Writeups (3 from `blog` tagged `projects`).
 - **Article reading width** is capped at `max-width: 680px` on `.prose`; the outer `.article-layout` allows up to `960px` to fit the ToC. Do not widen `.prose`.
 - **Dark mode** is required: every CSS custom property added to `:root` in `src/styles/global.css` must have a counterpart inside the `@media (prefers-color-scheme: dark)` block.
 - The scroll progress bar and ToC behavior in `BlogPost.astro` are required — do not remove.
