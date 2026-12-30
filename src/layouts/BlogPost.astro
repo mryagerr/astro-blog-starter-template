@@ -29,8 +29,9 @@ type Props = Omit<ArticleData, 'author' | 'financialDisclaimer'> & {
 };
 
 const { title, description, pubDate, updatedDate, heroImage, difficulty, author, financialDisclaimer = false, readingTime, wordCount, headings, relatedPosts, breadcrumb } = Astro.props;
-// Article pages pass readingTime; they get a full byline under the H1.
-const showByline = readingTime !== undefined;
+// Only article pages pass readingTime. They get a full byline under the H1 and
+// Article metadata; about, contact, privacy and terms share this layout without either.
+const isArticle = readingTime !== undefined;
 
 const tocHeadings = (headings ?? []).filter((h) => h.depth <= 3);
 const showToc = tocHeadings.length >= 3;
@@ -38,7 +39,7 @@ const showToc = tocHeadings.length >= 3;
 
 <html lang="en">
 	<head>
-		<BaseHead title={title} description={description} image={heroImage} type="article" pubDate={pubDate} updatedDate={updatedDate} wordCount={wordCount} author={author} breadcrumb={breadcrumb} personSchema={Astro.url.pathname === '/about/'} />
+		<BaseHead title={title} description={description} image={heroImage} type={isArticle ? 'article' : 'website'} pubDate={pubDate} updatedDate={updatedDate} wordCount={wordCount} author={author} breadcrumb={breadcrumb} personSchema={Astro.url.pathname === '/about/'} />
 		<style>
 			main {
 				width: calc(100% - 2em);
@@ -512,7 +513,7 @@ const showToc = tocHeadings.length >= 3;
 						)}
 
 						<div class="title">
-							{!showByline && (
+							{!isArticle && (
 								<div class="meta-line">
 									<FormattedDate date={pubDate} />
 									{updatedDate && (
@@ -553,7 +554,7 @@ const showToc = tocHeadings.length >= 3;
 							<ellipse cx="49" cy="70" rx="5" ry="2.5" fill="#1e293b"/>
 						</svg>
 						<h1>{title}</h1>
-							{showByline && (
+							{isArticle && (
 								<Byline author={author} pubDate={pubDate} updatedDate={updatedDate} readingTime={readingTime} />
 							)}
 							{difficulty && (

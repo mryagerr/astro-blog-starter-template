@@ -13,7 +13,7 @@ A script you run manually is a chore. A script that runs on a schedule is a pipe
 
 Not every script needs a schedule. Automate when:
 
-- The data needs to be fresh (daily prices, hourly API polls, real-time feeds)
+- The data needs to be fresh (daily prices, hourly API polls, [real-time feeds](/article/working-with-websockets-and-streaming-data/))
 - The script runs more than once a week
 - Other people or systems depend on the output being available
 

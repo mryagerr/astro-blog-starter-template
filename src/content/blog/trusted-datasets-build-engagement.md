@@ -160,7 +160,7 @@ If your work is more geographic, the Census Bureau's API covers the American Com
 
 If your domain is global, Our World in Data provides cleaned, well-documented CSV exports on hundreds of topics. The cleaning work has already been done, the methodology is cited, and the data is widely referenced in academic and policy contexts — which means your stakeholder has likely encountered it before.
 
-Start with one series. Pull it. Store it. Plot it. Show a stakeholder who already knows what it should look like. Let them verify your numbers against their own knowledge.
+Start with one series. Pull it. Store it. [Plot it](/article/visualizing-data-with-python/). Show a stakeholder who already knows what it should look like. Let them verify your numbers against their own knowledge.
 
 That verification — the moment they nod and say "yes, that matches what I'd expect" — is the foundation everything else is built on.
 

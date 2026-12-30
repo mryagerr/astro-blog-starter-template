@@ -31,7 +31,9 @@ Total: 14 (8 EXPERIENCE, 6 SOURCE).
 | `article/bd-mpar-aws-device-downtime` | Compare both quotes with the original AWS post. |
 | `article/tool-job-fit` | Open the four pricing and usage links in the warehouse passage and confirm the figures. |
 | `article/stock-trader-project-writeup` | Do you still have the scripts or datasets behind Table 2 of the thesis? They would settle whether the reversed time shift in the published code affected the results. |
-| `/projects/stackoverflow-monitoring/` | The page says 12.4% of developers used COBOL in 2024. Stack Overflow's own surveys put it at 0.57% (2022) and 1.1% (2026). Re-run the numbers or take the page down. |
+| `/projects/stackoverflow-monitoring/` | The results table was removed in Dec 2026. It said 12.4% of developers used COBOL in 2024, where Stack Overflow's own surveys put it at 0.57% (2022) and 1.1% (2026), and the repo's README shows different numbers for the same survey. To bring it back, run the pipeline on the real survey file. The README's sample needs the same fix. |
+| `/projects/stackoverflow-monitoring/` | The page still says "Open source, actively maintained. MIT license." The repo has one commit (Apr 2026) and no license file. Add a `LICENSE` file to the repo, or change the line. |
+| Google Search Console | Which 21 pages are "Crawled - currently not indexed"? Under Pages, click that reason, then Export. The list decides which general tutorials to merge, rewrite or retire. |
 | `public/ads.txt` | Delete it once the AdSense account is closed. |
 
 ## Site-wide decisions
@@ -48,6 +50,8 @@ Total: 14 (8 EXPERIENCE, 6 SOURCE).
 | Source of the multi-year 30-min data and the 54% / 37,636-row results? | Unknown | Unverifiable numbers, feature ranking and Granger conclusions removed. The write-up is built around the 2020 thesis, the one verifiable source. A later review of the thesis code found two errors, and the write-up explains both: a wrong ticker, which is in the results, and a time shift in the wrong direction, which may or may not be. |
 | Publish the thesis PDF and link the repo? | Yes | `public/petrillo-2020-thesis.pdf`, linked from `/about/` and the write-up; repo linked from the write-up |
 | Snowflake cost example in `tool-job-fit`: restore the specific figures? | Situation confirmed, figures not | The $30,000, 40 GB and "under two seconds" figures stay out. Replaced with Snowflake list prices, Fivetran's usage study and a measured run: TPC-H scale factor 100 (41.5 GB of Parquet from `tpchgen-cli`), DuckDB 2.0.1, 4 vCPUs, 16 GB, local disk, one query at a time. Median 5.9 s, slowest 13.7 s, total 132 s; 4 of 22 finished in under 2 s. |
+| Take down the published outline `excel-to-sql-low-hanging-fruit`? | Yes | Article and hero image deleted; the old URL 301-redirects to `organizing-data-with-sql`. The outline is still in git: `git show 8aaaa9c:src/content/blog/excel-to-sql-low-hanging-fruit.md`. |
+| Replace the benchmark in `working-with-parquet-and-duckdb` with measured numbers? | Yes | 10 million generated rows, pandas 3.1.2 and DuckDB 2.0.1, 4 vCPUs, 16 GB, median of five runs. The script is in the article. The one-line SQLite comparison was run separately (SQLite 3.55.0, no index). The hero image was redrawn too; it had claimed "~18s" against "~0.3s". |
 | First person? | No | bd-mpar post stays third person. First-person phrasing added in the earlier pass ("my thesis", "in my experience") and the homepage bio were converted to third person / neutral wording. First person that was already in older articles was left alone. |
 
 ## Unaudited — findings
@@ -82,7 +86,6 @@ The external audit read 24 of the 48 articles. The other 24 articles and 3 posts
 | `article/low-hanging-fruit-reduces-risk-and-builds-expertise` | "the gap in analytical work is almost never methodological" | Frame as opinion |
 | `article/how-to-be-a-data-champion` | "Most organizations do not have a data problem. They have a data champion problem." | Frame as opinion |
 | `article/kpis-are-a-cultural-change` | "Most organizations do not do this" | Frame as opinion |
-| `article/excel-to-sql-low-hanging-fruit` | "these six patterns cover the vast majority of everyday data work" | Soften ("much of") |
 | `article/data-trust-and-time-the-real-currencies-of-roi` | "and when the error surfaces — and it always surfaces" | Soften |
 | `article/tool-job-fit` | Repeated absolutes ("always at 3 AM…", "almost never the people who…") | Fine as rhetoric if you're comfortable owning it as opinion |
 | `article/visualizing-data-with-python` | "Roughly 8% of men and 0.5% of women have some form of color vision deficiency" | Accurate for people of Northern European descent; add that qualifier and a source (e.g. the National Eye Institute) |

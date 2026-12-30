@@ -127,3 +127,4 @@ The distance between those two outputs is the distance between a data team that 
 - **[Write for the Executive. Survive the Analyst.](/article/write-for-the-executive-survive-the-analyst/)** — The structural discipline of building analysis that works for both fast executive decisions and deep analyst review.
 - **[The Gas Gauge Is the Hardest Chart to Build](/article/gas-gauges-and-kpi-mastery/)** — A concrete example of what "actionable intelligence" looks like in visualization form.
 - **[Dashboards Are Waiting Rooms: Interconnectivity Is the Endgame](/article/dashboards-are-waiting-rooms/)** — Where dashboard design leads when the goal shifts from informing humans to replacing manual handoffs.
+- **[The Data Landscape Has Expanded — And So Has Its Audience](/article/data-landscape-facilitating-all-stakeholders/)** — What changes when the audience includes customers, technicians and regulators as well as executives.
