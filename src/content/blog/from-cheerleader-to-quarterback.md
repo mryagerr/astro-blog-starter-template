@@ -2,6 +2,7 @@
 title: 'From Cheerleader to Quarterback: Why Data Professionals Must Be Half Subject Matter Expert'
 description: 'Technical skill without domain fluency produces analysis the business does not act on. The practitioners who drive measurable impact operate inside the business, not alongside it.'
 pubDate: 'Mar 29 2026'
+updatedDate: 'Dec 30 2026'
 heroImage: '/blog-cheerleader-quarterback.png'
 difficulty: 'high'
 tags: ['career', 'culture']
@@ -12,6 +13,8 @@ Every business has hired this version of the data professional at some point: te
 The problem is rarely the data. The problem is that this practitioner operates adjacent to the business rather than inside it — technically capable, but not positioned to influence the decisions the analysis was built to support.
 
 The data professionals who drive measurable impact operate from a different position. They understand the operating model, the stakeholders, and the decisions being made. They participate in framing those decisions rather than reporting on them after the fact.
+
+That is the difference between a cheerleader and a quarterback. Both know the score. One reacts to the plays that other people call. The other reads the field and calls them.
 
 ## The Reactive Practitioner
 
@@ -74,7 +77,9 @@ The transition is gradual and requires intentional investment in the domain, not
 
 **Year three and beyond:** You have context. You remember when the business tried the same thing three years ago and why it failed. You know which stakeholder is going to push back on which recommendation. You have earned the credibility to say "I think we are asking the wrong question" — and have people listen.
 
-That credibility is not transferable. It is domain-specific and earned through time and investment.
+That credibility does not transfer easily. It is domain-specific and earned through time and investment.
+
+Research on a different kind of analyst suggests how much of it stays behind. Boris Groysberg, Ashish Nanda and Nitin Nohria followed [1,052 star stock analysts](https://isapapers.pitt.edu/165) at 78 US investment banks from 1988 to 1996. When a star moved to another firm, their performance fell [by as much as 20%](https://www.oreilly.com/library/view/harvard-business-review/9781422172001/chapter004.html), and the authors put only about 30% of a star's performance down to individual ability. The rest came from the firm around them, including its systems and colleagues. These were Wall Street analysts, not data analysts, so treat it as a parallel and not as proof. But their job was also to understand one domain well enough that people acted on what they said.
 
 ```
 Reactive trajectory:
@@ -110,7 +115,9 @@ Active domain learning looks different:
 
 Some data professionals resist this framing on principled grounds: "My value is in being domain-agnostic. I can apply rigorous analysis to any problem without the biases that come from deep domain immersion."
 
-This is not wrong. There is genuine value in an outside perspective. Domain experts often cannot see structural problems that are obvious to an outsider. Statistical fluency that cuts across domains has real advantages.
+This is not wrong, and there is evidence for it. Lars Bo Jeppesen and Karim Lakhani studied [166 scientific problems](https://ideas.repec.org/a/inm/ororsc/v21y2010i5p1016-1033.html) that companies had opened to outsiders, with more than 12,000 scientists involved. The further a solver's own field was from the field of the problem, the more likely they were to win. Domain experts often cannot see structural problems that are obvious to an outsider. Statistical fluency that cuts across domains has real advantages.
+
+Look at what those outsiders were given, though: a specific problem, already written down by a company's own laboratory. Distance helps with solving a well-posed problem. The study says nothing about noticing which problem to pose, and that is the part this article is about.
 
 But this argument is often used to justify not investing in domain knowledge at all — which is a mistake. The choice is not between full domain immersion and total domain agnosticism. It is about where on the spectrum you position yourself.
 

@@ -2,6 +2,7 @@
 title: 'Write for the Executive. Survive the Analyst.'
 description: 'The best executive-facing analysis does two contradictory things at once: it collapses to a single clear recommendation fast enough to drive a decision, and it holds up under days of scrutiny from the team sent to stress-test it. Those two requirements pull against each other, but they can be reconciled, because one earns the other.'
 pubDate: 'Mar 29 2026'
+updatedDate: 'Dec 30 2026'
 heroImage: '/blog-write-executive.png'
 difficulty: 'low'
 tags: ['culture']
@@ -86,13 +87,26 @@ Analysis that only survives a quick sanity check can only support small decision
 
 ## What the Team Will Look For
 
-When an executive's team receives analysis to review, they are running through a checklist, whether they call it that or not. The items are consistent across industries and functions:
+When an executive's team receives analysis to review, they are running through a checklist, whether they call it that or not. The list is short:
 
-**Is the denominator correct?** More analysis fails here than anywhere else. A conversion rate of 12% looks different if the denominator is total visitors, qualified leads, or only leads that saw the offer. The number means nothing without the denominator, and a wrong denominator can flip the direction of a finding.
+**Is the denominator correct?** A conversion rate of 12% looks different if the denominator is total visitors, qualified leads, or only leads that saw the offer. The number means nothing without knowing who was counted, and out of whom.
+
+Official statistics have the same problem and handle it in the open. The US unemployment rate for November 2025 is 4.5%. The broadest measure [published alongside it](https://www.bls.gov/charts/employment-situation/alternative-measures-of-labor-underutilization.htm) is 8.7%. The second one also counts people who want a job but have not searched in the past four weeks, and people working part time because they cannot get full-time hours. Both numbers are right. They answer different questions, and the Bureau of Labor Statistics labels each one so that nobody has to guess.
 
 **What is the time window, and is it representative?** A metric that is "up 40%" needs a defined start and end. Three months that were chosen because they looked good is not analysis. The team will ask: what happens if you extend the window? What happens if you shift it back six months?
 
-**What was excluded, and why?** Every data set has outliers, edge cases, and records that did not make it into the final analysis. The team wants to know what got dropped. "Removed records with null values" is not a complete answer if 18% of the records had null values.
+Here is what can happen. This is Apple's share price on February 7, 2018, from the [public file used in the visualization tutorial](/article/visualizing-data-with-python/):
+
+| Window ending February 7, 2018 | Change in share price |
+|---|---|
+| 3 months | −8.7% |
+| 6 months | +0.5% |
+| 1 year | +21.3% |
+| 3 years | +34.1% |
+
+Same company, same day, same closing price. "Apple is falling", "Apple is flat" and "Apple is up by a fifth" are all accurate. If you pick one, say why, and show at least one other.
+
+**What was excluded, and why?** Every data set has outliers, edge cases, and records that did not make it into the final analysis. The team wants to know what got dropped. "Removed records with null values" is not a complete answer if 18% of the records had null values. The reverse matters as much: a single wrong price in a public stock file was enough to [put the wrong company at the top of a ranking](/article/duckdb-for-financial-analysis/).
 
 **What would have to be true for this to be wrong?** This is the most important question and the one that most analysts dodge. A good sensitivity analysis identifies the variables that most affect the conclusion and shows what happens when those variables move. If the recommendation only holds in a narrow band of assumptions, the executive needs to know that.
 
@@ -102,22 +116,27 @@ When an executive's team receives analysis to review, they are running through a
 
 One of the harder skills in executive communication is choosing the single number that carries the analysis.
 
-The default instinct is to show everything. The work produced twelve useful findings, so all twelve seem worth presenting. Twelve numbers, however, do not deliver twelve times the clarity — they deliver one-twelfth the signal with twelve times the noise.
+The default instinct is to show everything. The work produced twelve useful findings, so all twelve seem worth presenting. Twelve numbers, however, do not make the case twelve times stronger. They hand the executive a second job: working out which one matters.
 
 The discipline of one number is not simplification. It is identifying the load-bearing fact — the number that, if the executive understood nothing else, would still point the decision in the correct direction.
+
+Here are two summaries of the same invented results:
 
 ```
 Weak executive summary:
   "Revenue is up 14%, driven by a 9% increase in average order value
    and a 6% improvement in conversion rate, offset by a 4% decline in
-   new user acquisition and a slight increase in refund rates..."
+   visitors and a slight increase in refund rates..."
 
 Strong executive summary:
-  "Net revenue per user is up 11% year over year. That is the number
-   that matters. Everything else is attribution."
+  "Keep the new checkout page. Revenue per visitor is up about 16%
+   since it launched. That holds as long as the gain is not just the
+   holiday season; in the same weeks last year it was flat."
 ```
 
-The weak version is not wrong. Every number in it might be accurate. But the executive cannot act on it because there is no clear signal. The strong version gives the executive something to stake a decision on — and gives the review team a clear target to verify or challenge.
+The weak version asks for nothing, so the executive cannot act on it. It also does not add up. Revenue is visitors × conversion rate × average order value, so a 4% fall, a 6% rise and a 9% rise multiply to 0.96 × 1.06 × 1.09 = 1.109. That is growth of about 11%, before the extra refunds, not 14%. A reviewer needs one minute and a calculator to find the three missing points, and after that every other number on the page is suspect.
+
+The strong version survives the same check. Conversion and order value alone give 1.06 × 1.09 = 1.155, which is the "about 16%" per visitor. It asks for a decision, rests on one number, and names the condition that would break it. That gives the executive something to stake a decision on — and gives the review team a clear target to verify or challenge.
 
 ## The Most Common Ways This Breaks Down
 
