@@ -217,6 +217,8 @@ Version control turns "who changed the churn query and when?" from a mystery int
 Your upstream data sources will change. Plan for it. Build validation into your pipeline entry point so you find out immediately rather than three weeks later when a dashboard quietly starts returning nulls:
 
 ```python
+import pandas as pd
+
 EXPECTED_COLUMNS = {"customer_id", "transaction_date", "amount", "status"}
 
 def validate_schema(df: pd.DataFrame, source: str) -> None:

@@ -34,6 +34,24 @@ DuckDB can query:
 pip install duckdb pyarrow pandas
 ```
 
+## The Data
+
+The examples read `data/raw/prices.csv`, and any table of daily prices will do. This makes one from a [public file that Plotly publishes](https://github.com/plotly/datasets/blob/master/all_stocks_5yr.csv), which covers 505 large US companies from February 2013 to February 2018:
+
+```python
+from pathlib import Path
+
+import pandas as pd
+
+URL = "https://raw.githubusercontent.com/plotly/datasets/master/all_stocks_5yr.csv"
+
+for folder in ("data/raw", "data/parquet"):   # writing fails if the folder is missing
+    Path(folder).mkdir(parents=True, exist_ok=True)
+
+prices = pd.read_csv(URL).rename(columns={"Name": "ticker"})   # a 30 MB download
+prices.to_csv("data/raw/prices.csv", index=False)
+```
+
 ## Writing Parquet Files
 
 ### From a pandas DataFrame
@@ -87,17 +105,18 @@ pq.write_to_dataset(
 This creates a directory structure like:
 ```
 prices_by_year/
-  year=2024/
+  year=2013/
     part-0.parquet
-  year=2025/
+  ...
+  year=2018/
     part-0.parquet
 ```
 
 The last two settings make the script safe to run again. By default, pyarrow gives every file a random name and leaves the existing files alone, so a second run adds a second copy of the data and every row is counted twice. With `delete_matching`, each run replaces the year folders it writes to. It replaces the whole folder, so write complete years.
 
-`min_rows_per_group` keeps each file in a few large blocks. Without it, the same data came out as 306 tiny blocks per file and took 40% more space.
+`min_rows_per_group` keeps each file in a few large blocks. Without it, the 10 million rows of the [test below](#performance-comparison) came out as 306 tiny blocks per file and took 40% more space.
 
-**Partition by a column with few distinct values.** It's tempting to add `ticker`, since most queries filter on it. This is what happened with the 10 million rows from the [test below](#performance-comparison), which cover 2,000 tickers over 20 years:
+**Partition by a column with few distinct values.** It's tempting to add `ticker`, since most queries filter on it. This is what happened with those 10 million rows, which cover 2,000 tickers over 20 years:
 
 | Layout | Files | Size | Time to write | One ticker, one year | Average per ticker since 2024 |
 |---|---|---|---|---|---|
@@ -118,7 +137,7 @@ import duckdb
 result = duckdb.sql("""
     SELECT ticker, AVG(close) AS avg_close, COUNT(*) AS days
     FROM 'data/parquet/prices.parquet'
-    WHERE date >= '2024-01-01'
+    WHERE date >= '2017-01-01'
     GROUP BY ticker
     ORDER BY avg_close DESC
 """).df()
@@ -134,7 +153,7 @@ print(result)
 result = duckdb.sql("""
     SELECT ticker, date, close
     FROM read_parquet('data/parquet/prices_by_year/**/*.parquet', hive_partitioning=true)
-    WHERE year = 2025 AND ticker = 'AAPL'
+    WHERE year = 2017 AND ticker = 'AAPL'
 """).df()
 ```
 
@@ -292,7 +311,7 @@ if __name__ == "__main__":
         out = convert_csv_to_parquet(csv_file)
         print(f"Converted {csv_file.name} → {out.name}")
 
-    df = query_prices("AAPL", "2024-01-01")
+    df = query_prices("AAPL", "2017-01-01")
     print(df.head())
 ```
 
