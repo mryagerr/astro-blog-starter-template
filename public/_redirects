@@ -17,3 +17,19 @@
 /article/building-a-stock-prediction-svm                /article/stock-trader-project-writeup/        301
 /article/low-hanging-data-sources-for-stock-prediction/ /article/stock-trader-project-writeup/        301
 /article/low-hanging-data-sources-for-stock-prediction  /article/stock-trader-project-writeup/        301
+
+# "Excel to SQL" was a published outline, not an article (Dec 2026).
+/article/excel-to-sql-low-hanging-fruit/                /article/organizing-data-with-sql/           301
+/article/excel-to-sql-low-hanging-fruit                 /article/organizing-data-with-sql/           301
+
+# Missing trailing slash. Without these rules Cloudflare answers with a 307, which is
+# temporary, so Google doesn't treat the target as the real address.
+/article                              /article/                               301
+/projects                             /projects/                              301
+/projects/stackoverflow-monitoring    /projects/stackoverflow-monitoring/     301
+/about                                /about/                                 301
+/contact                              /contact/                               301
+/privacy                              /privacy/                               301
+/terms                                /terms/                                 301
+/article/:slug                        /article/:slug/                         301
+/category/:slug                       /category/:slug/                        301

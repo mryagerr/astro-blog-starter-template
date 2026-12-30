@@ -2,7 +2,7 @@
 title: 'Building Your First Data Pipeline'
 description: 'Working Python for extract, transform and load, plus the three decisions that turn a script into a pipeline: where it runs, what starts it, and where the data lands.'
 pubDate: 'Mar 24 2026'
-updatedDate: 'Dec 23 2026'
+updatedDate: 'Dec 30 2026'
 heroImage: '/blog-pipeline.png'
 difficulty: 'high'
 tags: ['pipelines']
@@ -76,9 +76,9 @@ def fetch_all(endpoint, **filters):
         )
         resp.raise_for_status()
         batch = resp.json()["results"]
-        records.extend(batch)
-        if len(batch) < PAGE_SIZE:
+        if not batch:   # an empty page means we have everything
             return records
+        records.extend(batch)
         page += 1
         time.sleep(0.2)
 
@@ -91,6 +91,8 @@ def extract_users(raw_path="data/raw/users.json"):
 ```
 
 The `timeout` matters: without it, a server that stops responding hangs the pipeline forever.
+
+So does stopping at an *empty* page rather than a short one. Many APIs cap the page size, so a request for 100 records may return 50. A loop that takes the first short page for the last one would load those 50, report success, and quietly drop the rest.
 
 ## Step 2: Transform
 
@@ -207,8 +209,10 @@ The five fields in front are minute, hour, day of month, month and day of week, 
 The rest of the line is there because of three things that trip people up:
 
 - **Cron starts in your home directory.** Relative paths like `data/raw` resolve there unless you `cd` into the project first.
-- **Cron has almost no environment.** It doesn't load your shell profile, so your virtual environment isn't active and `EXAMPLE_API_KEY` isn't set. `set -a && . ./.env` loads the keys, and `.venv/bin/python` picks the right Python.
+- **Cron has almost no environment.** It doesn't load your shell profile, so your [virtual environment](/article/python-virtual-environments/) isn't active and `EXAMPLE_API_KEY` isn't set. `set -a && . ./.env` loads the keys, and `.venv/bin/python` picks the right Python.
 - **Cron fails quietly.** It tries to email you the output, which goes nowhere on most machines. Send output and errors to a log file instead, and create the `logs/` folder first. If it doesn't exist, the redirect fails and the job never runs.
+
+Cron also uses the computer's own time zone, which is UTC on most cloud servers. There, `0 6` runs at 1 or 2 in the morning in New York, depending on the season. If the local hour matters, see [Time Zones and Daylight Saving](/article/scheduling-and-automating-pipelines/#time-zones-and-daylight-saving).
 
 On Windows, Task Scheduler does the same job.
 
@@ -219,14 +223,16 @@ On Windows, Task Scheduler does the same job.
 name: Data pipeline
 on:
   schedule:
-    - cron: '0 6 * * *'  # 6:00 UTC every day
+    - cron: '0 6 * * *'
+      timezone: 'America/New_York'  # leave this out and GitHub uses UTC
+  workflow_dispatch:                # adds a "Run workflow" button, for testing
 
 jobs:
   run:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
       - run: pip install -r requirements.txt
@@ -246,7 +252,7 @@ Two limits to know about. Scheduled runs can be delayed or dropped when GitHub i
 | Data warehouse | Snowflake, BigQuery, Redshift | Analytical queries over large tables |
 | Embedded analytical engine | DuckDB | Warehouse-style SQL over local files, no server |
 
-File formats are a separate choice. CSV, JSON and Parquet describe how the bytes are laid out, and most of these systems can read or write all three. Parquet files queried by DuckDB make a perfectly good small warehouse.
+File formats are a separate choice. CSV, JSON and Parquet describe how the bytes are laid out, and most of these systems can read or write all three. Parquet files queried by DuckDB make a perfectly good small warehouse. [Stop Forcing Tools Into Jobs They Weren't Built For](/article/tool-job-fit/) covers the signs that you've outgrown it.
 
 Whatever you choose, keep raw and clean data apart. Your cleaning logic will change, and when it does you replay it against the raw files you already have.
 

@@ -2,6 +2,7 @@
 title: 'Organizing Data with SQL'
 description: 'Use SQL to filter, sort, join, and aggregate your data. A practical reference covering the queries you will actually use day to day.'
 pubDate: 'Mar 24 2026'
+updatedDate: 'Dec 30 2026'
 heroImage: '/blog-sql.png'
 difficulty: 'low'
 tags: ['preparation']
@@ -263,7 +264,7 @@ result = duckdb.query("""
 print(result)
 ```
 
-DuckDB is especially useful for ad-hoc queries on large files where you don't want to maintain a database. If you find yourself loading a CSV into SQLite just to run one query, try DuckDB first — the barrier is lower, the SQL is identical, and you skip the import step entirely.
+DuckDB is especially useful for ad-hoc queries on large files where you don't want to maintain a database. If you find yourself loading a CSV into SQLite just to run one query, try DuckDB first — the barrier is lower, most of the SQL carries over, and you skip the import step entirely. Check your date functions, though. The 30-day filter above, `DATE('now', '-30 days')`, is an error in DuckDB, which writes it as `current_date - INTERVAL 30 DAY`.
 
 ## Indexes and Query Performance
 
@@ -329,8 +330,10 @@ CREATE INDEX idx_events_user ON events (user_id);
 -- Now the same query uses the index
 EXPLAIN QUERY PLAN
 SELECT COUNT(*) FROM events WHERE user_id = 'u_12345';
--- → SEARCH events USING INDEX idx_events_user (user_id=?)
+-- → SEARCH events USING COVERING INDEX idx_events_user (user_id=?)
 ```
+
+It's a covering index here because `COUNT(*)` needs no other column. Change it to `SELECT *` and SQLite reports a plain `USING INDEX`.
 
 DuckDB — used in the [Working with Parquet and DuckDB](/article/working-with-parquet-and-duckdb/) article — uses `EXPLAIN` (not `EXPLAIN QUERY PLAN`) and automatically exploits Parquet column statistics as a built-in optimization, so explicit indexes are less often needed there.
 
@@ -339,3 +342,4 @@ DuckDB — used in the [Working with Parquet and DuckDB](/article/working-with-p
 - **[Python & Pandas for Data Wrangling](/article/python-pandas-data-wrangling/)** — Clean and reshape data before loading it into SQL.
 - **[Building Your First Data Pipeline](/article/building-your-first-data-pipeline/)** — Automate the full collect → organize → query cycle.
 - **[Working with Parquet and DuckDB](/article/working-with-parquet-and-duckdb/)** — Moving from row-based SQL storage to columnar formats for analytical queries.
+- **[Stop Forcing Tools Into Jobs They Weren't Built For](/article/tool-job-fit/)** — How to tell when a spreadsheet has become a job for SQL, and when one machine is no longer enough.

@@ -2,6 +2,7 @@
 title: 'Trust and Time Are the Real Currencies of Data ROI'
 description: 'Data analytics cannot return on investment if the underlying data is wrong. Incorrect data wastes time, erodes trust, and kills the credibility needed to justify the work. Trust and time are finite resources — protecting them is where ROI starts.'
 pubDate: 'Apr 10 2026'
+updatedDate: 'Dec 30 2026'
 heroImage: '/blog-data-trust-roi.png'
 difficulty: 'low'
 tags: ['culture', 'analysis']
@@ -11,7 +12,7 @@ There is a version of the data ROI conversation that skips the most important pa
 
 Trust is not a soft metric. It is a resource. It is finite, slow to accumulate, and fast to destroy. And when it is gone, everything built on top of it — every report, every dashboard, every recommendation — becomes suspect. Not just the thing that was wrong. Everything.
 
-Time is the other resource. Every hour a team spends working with incorrect data is an hour that produces negative value. It is not zero. It is negative. Because the work still gets done, decisions still get made, and when the error surfaces — and it always surfaces — the rework cost is the original time plus the cost of unwinding whatever happened downstream.
+Time is the other resource. Every hour a team spends working with incorrect data is an hour that produces negative value. It is not zero. It is negative. Because the work still gets done, decisions still get made, and when the error surfaces, the rework cost is the original time plus the cost of unwinding whatever happened downstream. If it never surfaces, the decision simply stays wrong.
 
 If data analytics cannot protect these two resources, it will not generate a return. Full stop.
 
@@ -23,11 +24,15 @@ A stakeholder reviews a report and notices a number that does not match what the
 
 In that moment, the stakeholder does not think "this particular number is wrong." They think "I cannot trust these numbers." The distinction matters enormously. A single data error does not just invalidate one data point — it invalidates the entire system that produced it.
 
-This is not irrational. It is a perfectly reasonable heuristic. If one number is wrong and nobody caught it, what else is wrong that nobody has caught? The stakeholder cannot verify every number in every report. They were relying on the data team to do that. That reliance just broke.
+It is an understandable shortcut. If one number is wrong and nobody caught it, what else is wrong that nobody has caught? The stakeholder cannot verify every number in every report. They were relying on the data team to do that. That reliance just broke.
+
+Experiments show the same reaction. In a [2015 series of studies](https://repository.upenn.edu/fnce_papers/58), Berkeley Dietvorst, Joseph Simmons and Cade Massey had people choose between the forecasts of a statistical algorithm and those of a human. People who had watched the algorithm make mistakes avoided it, even when they had also seen it beat the human. They lost confidence in it faster than in a person who made the same mistake. A dashboard probably sits on the wrong side of that comparison: people forgive a colleague's slip sooner than a system's.
+
+The researchers called the reaction an error, and that is the uncomfortable half of the finding. The people who walked away from the algorithm often walked toward worse forecasts. A stakeholder who abandons your report after one mistake may do the same, but telling them so will not bring them back.
 
 The recovery path is long. One accurate report does not restore trust. Ten might not. The stakeholder will check your numbers against their own for months. They will mention the error in meetings. They will hedge when citing your work. They will build their own spreadsheet "just to be safe."
 
-All of that is rational behavior from someone whose trust was broken. And all of it is overhead that did not exist before the error.
+All of that is understandable from someone whose trust was broken. And all of it is overhead that did not exist before the error.
 
 ## How Time Gets Wasted
 
@@ -104,7 +109,7 @@ It is worth being explicit about what happens when trust and time are not protec
 
 **Negative ROI from bad data** means the organization would have been better off without the analytics function. The reports that led to bad decisions. The dashboards that consumed engineering time and went unused. The analysts who spent months building something nobody trusted. The opportunity cost of the budget that could have been spent elsewhere.
 
-This is not an exaggeration. It happens regularly in organizations that invest in data tooling without investing in data quality. They buy the warehouse, hire the team, build the dashboards, and then discover that the underlying data is unreliable. At that point, they have spent real money to produce outputs that are either ignored or actively harmful.
+The pattern is easy to fall into when the tooling gets a budget and the data quality does not. The organization buys the warehouse, hires the team, builds the dashboards, and then discovers that the underlying data is unreliable. At that point, it has spent real money to produce outputs that are either ignored or actively harmful.
 
 The tooling is not the problem. The data is not inherently the problem. The problem is that nobody established a foundation of trust before building on top of it.
 
@@ -112,12 +117,29 @@ The tooling is not the problem. The data is not inherently the problem. The prob
 
 If you are trying to build toward data ROI, the framework is straightforward:
 
-**Audit trust first.** Before proposing any new initiative, understand the current state of trust. Do stakeholders use existing reports? Do they check the numbers against other sources? Do they cite data work in their own decisions? If the answers are no, your first priority is not a new dashboard — it is fixing whatever broke the trust.
+**Audit trust first.** Before proposing any new initiative, understand the current state of trust. Do stakeholders use existing reports? Do they check the numbers against other sources? Do they cite data work in their own decisions? If the answers are no, your first priority is not a new dashboard — it is fixing whatever broke the trust. Trust sounds unmeasurable, but its symptoms can be counted:
+
+| What to count | Where to find it | What it tells you |
+|---|---|---|
+| Reports opened in the last 30 days, out of all reports published | The BI tool's usage log | Whether people use the work at all |
+| "Is this number right?" messages per month | Chat and email | Whether they believe it |
+| Private spreadsheets that recalculate your numbers | Ask three stakeholders | Where trust has already broken |
+| Errors your team found first, against errors a stakeholder found first | Your incident notes | Whether you catch problems before they do |
+
+Take the counts once before you start, and again each quarter. They are rough, but a falling number of "is this right?" messages is better evidence of trust than anyone's impression of the last meeting.
 
 **Measure time waste.** Where is the team spending time on rework, investigation, and manual processes that exist because the data is not trusted or not reliable? Each of those is a candidate for a low-hanging-fruit project that has immediate, measurable ROI.
 
-**Protect the trust account.** Every deliverable is either a deposit or a withdrawal. Before shipping anything, ask: is this accurate? Have I verified it against what the stakeholder already knows? If I am wrong about something, will I catch it before they do? The cost of an extra day of validation is almost always lower than the cost of a trust withdrawal.
+**Protect the trust account.** Every deliverable is either a deposit or a withdrawal. Before shipping anything, ask: is this accurate? Have I verified it against what the stakeholder already knows? If I am wrong about something, will I catch it before they do? An extra day of validation usually costs less than a trust withdrawal.
 
-**Build incrementally.** The ROI case for a $500K data platform is hard to make in a low-trust environment. The ROI case for a $5K project that saves one team 10 hours a week is easy. Start there. Let the results accumulate. Let the trust compound. The platform conversation will happen when the foundation supports it.
+**Give people a way to push back.** In a [follow-up study](https://econpapers.repec.org/RePEc:inm:ormnsc:v:64:y:2018:i:3:p:1155-1170), the same researchers found that people were much more willing to use an imperfect algorithm when they could change its forecast, even slightly. For a data team that suggests a cheap repair: let stakeholders override a forecast, set a threshold, or attach a note to a number they doubt, and keep the record. The record also shows you exactly where your numbers disagree with what they know.
 
-Data ROI is not a spreadsheet exercise. It is not about projecting savings or modeling efficiency gains. It is about whether the people who use your work trust it enough to act on it, and whether the time they invest in engaging with it produces value rather than waste. Trust and time. Protect those, and the return follows.
+**Build incrementally.** The ROI case for a $500K data platform is hard to make in a low-trust environment. The ROI case for a $5K project that saves one team 10 hours a week is easy. Value an hour at $60 (a placeholder; use your own figure) and the small project returns $600 a week and pays for itself in under nine weeks. Anyone on the team can check that. The platform has to save more than 8,000 hours to break even, about four people's full working year, and nobody can check that in advance. Start with the small one. Let the results accumulate. Let the trust compound. The platform conversation will happen when the foundation supports it.
+
+Data ROI is not only a spreadsheet exercise. The arithmetic holds only if the people who use your work trust it enough to act on it, and if the time they invest in engaging with it produces value rather than waste. Trust and time. Protect those, and the return follows.
+
+## Related Articles
+
+- **[Don't Build Analytical Castles on Sand](/article/analytics-technical-debt/)** — The tests and documentation that keep a number from changing without warning.
+- **[Leave the Ivory Castle: How SMEs Expose the Gaps Your Data Hides](/article/data-quality-gaps-sme/)** — How to find the errors before a stakeholder does.
+- **[Low Hanging Fruit Reduces Risk and Builds the Expertise to Climb Higher](/article/low-hanging-fruit-reduces-risk-and-builds-expertise/)** — Why a run of small projects is safer than one large one.

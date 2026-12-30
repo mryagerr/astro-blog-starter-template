@@ -1,7 +1,8 @@
 ---
 title: 'The Data Landscape Has Expanded — And So Has Its Audience'
-description: 'Smart, connected products have transformed data from an internal operational asset into a multi-stakeholder resource. The infrastructure that serves one team no longer serves the whole picture.'
+description: 'Data from connected products has six audiences, not one, and EU law now gives some of them a right to it. Who needs what, how fresh, and what they may see.'
 pubDate: 'Mar 28 2026'
+updatedDate: 'Dec 30 2026'
 heroImage: '/blog-data-landscape.png'
 difficulty: 'low'
 tags: ['culture']
@@ -17,7 +18,7 @@ In 2014, Michael Porter and James Heppelmann published a piece in the *Harvard B
 
 Their central claim was structural: a new category of product had emerged that combined physical components with smart components (sensors, processors, embedded software) and connectivity components (radios, ports, protocols). The result wasn't just a better version of the old product. It was a fundamentally different kind of thing — one that generates a continuous stream of operational data, communicates with external systems, and can be updated, monitored, and optimized remotely.
 
-The canonical example in their framework was industrial equipment: a John Deere tractor with soil sensors, GPS, yield monitors, and a cellular connection back to a product cloud. But the same structure applies to a thermostat, a car, a hospital infusion pump, or a commercial HVAC system.
+Their clearest example was a farm tractor. It gains sensors, then a connection. Then it becomes one part of a farm equipment system, along with planters, tillers and combine harvesters. Finally that system becomes one part of a farm management system that also covers weather, irrigation and seeds. The same structure applies to a thermostat, a car, a hospital infusion pump, or a commercial HVAC system.
 
 What mattered for data was this: the product cloud sits at the center. Every smart connected product streams its state into it. That cloud isn't just an archive — it's the computational layer where monitoring, control, optimization, and eventually autonomy happen. And the data feeding it has immediate value to parties the original product designer never had to think about.
 
@@ -41,6 +42,19 @@ Consider what the data from a connected industrial pump is simultaneously useful
 
 This isn't a list of people who would find the data vaguely interesting. Each of these stakeholders has operational workflows that break if they don't get the data they need, in the form they need it, when they need it.
 
+Put them in one table before you choose any technology. This is an example for the pump:
+
+| Who | How fresh | What they may see |
+|---|---|---|
+| Manufacturer's engineers | A day old is fine | All pumps, without customer names |
+| Customer | Seconds to minutes | Their own pumps |
+| Service technician | Before leaving | The pumps assigned to them |
+| Supply chain | Daily | Part wear by region, without customer names |
+| Regulator or auditor | On request | Tamper-evident logs for the pumps in question |
+| Software partner | Depends on the product | What the customer has agreed to share |
+
+Each column settles a design question. "How fresh" tells you which data cannot wait for a nightly job. "What they may see" tells you that one shared database login will never be enough.
+
 ## What the Old Architecture Can't Handle
 
 The traditional data warehouse was designed to answer questions after the fact. Data lands, transforms, and becomes available for reporting. Latency is acceptable because the questions are backward-looking. Access is managed by giving analysts SQL access to tables.
@@ -54,6 +68,22 @@ That architecture fails the multi-stakeholder model in several ways.
 **Schema and semantics.** Your internal analysts understand your data model. They know what `device_state_code = 7` means. External stakeholders don't, and they shouldn't have to. If your customer needs to see whether their equipment is healthy, they need a data interface designed for that question — not a SQL credential to a table full of device codes.
 
 **Ownership and contractual clarity.** Who owns the data that a customer's product generates? This question didn't exist when all data was internal. Now it's a legal and commercial question. The manufacturer may own the aggregate insights. The customer may own the raw operational data. A service partner may have licensed access to specific signals for specific purposes. The architecture has to enforce this, not just the contract.
+
+## What Happened to the Tractor
+
+In 2014, who may use a product's data was a design question. It is now a legal one, and the tractor is the best-known case.
+
+**In the United States**, the Federal Trade Commission and five states sued Deere & Company. They said that it made its repair tools available only to authorized dealers, so farmers had to rely on those dealers for many repairs. Under a [settlement filed in July 2026](https://www.ftc.gov/news-events/news/press-releases/2026/07/ftc-states-secure-settlement-deere-company-advancing-farmers-right-repair), Deere must make repair resources available to independent shops. In April it had agreed to pay [$99 million](https://farmpolicynews.illinois.edu/2026/07/ftc-settlement-secures-right-to-repair-for-farmers/) to settle a separate case brought by farmers.
+
+**In the European Union**, the [Data Act](https://digital-strategy.ec.europa.eu/en/factpages/data-act-explained) has applied since September 12, 2025. Three of its rules land directly on the table above:
+
+- People and companies that use a connected product can get the data that it generates. They can also have it sent to someone else, such as an independent repair shop.
+- The manufacturer may use the non-personal data only if its contract with the user allows it.
+- Connected products put on the EU market [from September 12, 2026](https://www.wsgr.com/en/insights/eu-data-act-september-2026-deadline-what-businesses-need-to-know.html) must be designed so that users can reach the data.
+
+The European Commission has proposed changes to the Act. They had not been adopted when this article was updated, so check the current text before you build.
+
+The practical lesson is about timing. A manufacturer that sells in Europe and built one internal warehouse now has to add access for customers and for the companies they choose. That is easier to design in than to bolt on, because every row needs an answer to "whose pump is this?"
 
 ## The Practical Implication
 
@@ -77,7 +107,7 @@ Data teams that are still building for one internal consumer are building for a 
 
 That's not a reason to rebuild everything immediately. It's a reason to stop treating multi-stakeholder access as a future requirement and start treating it as the current design constraint.
 
----
+## Related Articles
 
 - **[The Golden Age of API Access Is Over](/article/the-golden-age-of-api-access-is-over/)** — The context for why external data access is now more structured and contested.
 - **[Building Your First Data Pipeline](/article/building-your-first-data-pipeline/)** — Foundation before adding multi-stakeholder complexity.

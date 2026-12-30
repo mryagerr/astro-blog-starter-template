@@ -88,4 +88,5 @@ Not whether the model is statistically significant. Whether the people who need 
 
 **Further reading:**
 - The original: [Reducing Device Downtime Using Actionable Intelligence on AWS](https://aws.amazon.com/blogs/industries/reducing-device-downtime-using-actionable-intelligence-on-aws/), AWS for Industries blog, May 12, 2022. Guest-authored by Michael Petrillo, with Stephanie Dattoli and Brian McCallion.
+- [The Data Landscape Has Expanded — And So Has Its Audience](/article/data-landscape-facilitating-all-stakeholders/): why one connected device's data now has to serve technicians, customers and regulators at once.
 - [Can Reddit Predict Stock Moves?](/article/stock-trader-project-writeup/): another project by the same author, what went wrong with it, and how to test the idea properly.

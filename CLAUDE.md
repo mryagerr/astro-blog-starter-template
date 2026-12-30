@@ -26,7 +26,7 @@ npx vitest run -t "fuzzyScore"            # Filter by test name
 
 `npm run check` is the canonical "before deploy" gate — it runs tests, builds, type-checks, and dry-runs the Worker deploy in one shot.
 
-**Vitest config** (`vitest.config.ts`): `environment: 'node'`, `include: ['src/**/*.test.ts']` — tests live alongside their source (`src/utils/*.test.ts`, `src/consts.test.ts`).
+**Vitest config** (`vitest.config.ts`): `environment: 'node'`, `include: ['src/**/*.test.ts']` — tests live alongside their source (`src/utils/*.test.ts`, `src/consts.test.ts`). `src/redirects.test.ts` checks `public/_redirects`.
 
 ---
 
@@ -95,10 +95,10 @@ File-based from `src/pages/`. SSR vs. prerender split is significant:
 | `/` | `index.astro` | prerender | Hero (with a button that jumps to `#latest-articles`) + Start Here (4 essays hardcoded in `START_HERE_IDS`: `tool-job-fit`, `kpis-are-a-cultural-change`, `data-can-just-be-data`, `data-product-decay`) + Browse by Topic + Latest Articles (10 from `blog`: the 9 newest plus `bd-mpar-aws-device-downtime`, which always keeps a place, in date order) + Project Writeups (3 newest `blog` entries tagged `projects`) + bio |
 | `/article/` | `article/index.astro` | prerender | Listing of all `blog` entries |
 | `/article/{id}/` | `article/[...slug].astro` | prerender | Computes `readingTime`, `wordCount`, `relatedPosts` (over `blog` only), passes them to `BlogPost.astro` |
-| `/posts/…`, merged articles | `public/_redirects` | static | 301s to `/article/…` (legacy Posts URLs, and the four articles merged into others in Dec 2026) |
+| `/posts/…`, retired articles, URLs without a trailing slash | `public/_redirects` | static | 301s: legacy Posts URLs, the four articles merged into others and the Excel to SQL outline (all Dec 2026), then missing trailing slashes (Cloudflare's own redirect for those is a temporary 307) |
 | `/category/{slug}/` | `category/[slug].astro` | prerender | Per-tag landing page over `blog` only; `getStaticPaths` iterates `VALID_TAGS` and emits `TAG_SLUGS[tag]` |
 | `/projects/` | `projects/index.astro` | prerender | Hand-coded project list (not a collection) |
-| `/projects/stackoverflow-monitoring/` | `projects/stackoverflow-monitoring/index.astro` | prerender | Project deep-dive |
+| `/projects/stackoverflow-monitoring/` | `projects/stackoverflow-monitoring/index.astro` | prerender | Hype Gap results. Every percentage is calculated at build time from the raw survey counts in the page's frontmatter; the page prints a script that reproduces them. Update its `<lastmod>` in `sitemap.xml.ts` when the content changes. |
 | `/about/`, `/contact/`, `/privacy/`, `/terms/` | static `.astro` pages | prerender | Use `BlogPost.astro` layout for consistent styling |
 | `/search/` | `search.astro` | **SSR** (`prerender = false`) | Reads `?q=`, fuzzy-ranks **only the `blog` collection** (title score × 2 + description score), highlights matches via `<mark>` |
 | `/rss.xml` | `rss.xml.ts` | **SSR** (`prerender = false`) | `@astrojs/rss` over the `blog` collection — must stay SSR for the Worker runtime |
@@ -111,7 +111,7 @@ Used by every article page and every static content page (about/contact/privacy/
 
 ```typescript
 type Props = ArticleData & {
-  readingTime?: number;
+  readingTime?: number;      // Only articles pass it: turns on the byline and Article metadata
   wordCount?: number;        // Threaded through to BaseHead for JSON-LD
   headings?: MarkdownHeading[];
   relatedPosts?: RelatedPost[];
@@ -138,7 +138,7 @@ Single source of truth for `<head>`: SEO meta, OG/Twitter cards, JSON-LD `Articl
 
 `astro.config.mjs` registers three custom rehype plugins, kept in `src/utils/` so they're unit-testable:
 
-- `rehypeResponsiveImages` adds `loading="lazy"` and `decoding="async"` to every `<img>` in Markdown/MDX (uses `??=` so it never overrides existing attrs).
+- `rehypeResponsiveImages` adds `loading="lazy"` and `decoding="async"` to every `<img>` in Markdown/MDX, and the real `width`/`height` of PNGs in `public/` so the text doesn't jump while they load. It never overrides existing attrs.
 - `rehypeScrollableTables` wraps every table in `<div class="table-scroll">`, so a wide table scrolls in its own box on a phone.
 - `rehypeStripComments` removes HTML comments, so `TODO(michael)` notes never reach the published page source.
 
@@ -190,6 +190,7 @@ Each `.ts` here has a sibling `.test.ts`. Adding a utility without a test is a c
 ### Other notable files
 
 - `docs/hero-image-specs.md` — specifications for creating 1200×630 PNG hero images (dimensions, safe zones, naming convention). Consult before creating new hero images.
+- `public/charts/` — charts and diagrams used inside articles: PNG, made by the code or data shown in the article. Use them as `![alt text](/charts/name.png)`; a test in `rehypeResponsiveImages.test.ts` fails if a file is missing, is not a PNG, or has alt text of 20 characters or fewer.
 - `public/ads.txt` — Google AdSense publisher ID declaration. The site no longer loads AdSense; do not modify or delete this file without coordinating AdSense account settings.
 - `public/robots.txt` — crawler rules.
 - `worker-configuration.d.ts` — auto-generated by `npm run cf-typegen`; do not edit manually.
@@ -222,7 +223,8 @@ Always run `npm run check` before `npm run deploy`.
 
 ## What not to do
 
-- Do not reintroduce a separate `posts` collection or `/posts/` routes; project write-ups are `blog` entries tagged `projects`. Keep the `/posts/…` and merged-article 301s in `public/_redirects`.
+- Do not reintroduce a separate `posts` collection or `/posts/` routes; project write-ups are `blog` entries tagged `projects`. Keep the `/posts/…`, retired-article and trailing-slash 301s in `public/_redirects`.
+- Do not add a catch-all `/:page` rule to `public/_redirects`; it would also redirect `/rss.xml`, images and other root files. Give each new static page its own trailing-slash line.
 - Do not register `@astrojs/sitemap` as an Astro integration; the sitemap is generated by `src/pages/sitemap.xml.ts` so category URLs can be enumerated. The package exists in `package.json` but must remain unregistered.
 - Do not add `export const prerender = true` to `rss.xml.ts` or `search.astro` — both must remain SSR on the Worker.
 - Do not bypass `TAG_SLUGS` / `SLUG_TO_TAG` when building category URLs — slugs differ from tag values for `culture`.
@@ -234,7 +236,7 @@ Always run `npm run check` before `npm run deploy`.
 - Do not change `Header.astro` to have more or fewer than 3 nav tabs, remove the search form, or remove the hamburger menu.
 - Do not add a GitHub link to `index.astro`, `Header.astro`, or `Footer.astro` (external repo links belong on the projects page or inside the article they relate to).
 - Do not change `astro.config.mjs`'s `site` URL without coordinating DNS.
-- Do not place test files outside the source's directory — `src/consts.test.ts` sits next to `src/consts.ts`; utility tests live in `src/utils/`.
+- Do not place test files outside the source's directory — `src/consts.test.ts` sits next to `src/consts.ts`; utility tests live in `src/utils/`. The one exception is `src/redirects.test.ts`, because everything in `public/` is published.
 - Do not put new content outside `src/content/blog/`, the only registered collection directory.
 - Do not backdate `pubDate`. It is the day the article first goes live; later edits go in `updatedDate`.
 - Do not invent experiences, figures, quotes or sources. If only Michael can supply it, leave `<!-- TODO(michael): … -->` in the Markdown and list it in `EDITORIAL_TODO.md`.

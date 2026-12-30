@@ -2,6 +2,7 @@
 title: 'Working with CSV and JSON'
 description: 'The two most common data formats explained — how to read, write, convert, and handle the edge cases that always come up.'
 pubDate: 'Mar 24 2026'
+updatedDate: 'Dec 30 2026'
 heroImage: '/blog-csv-json.png'
 difficulty: 'low'
 tags: ['collection', 'preparation']
@@ -32,7 +33,7 @@ Alice,"Engineer, writer, and occasional baker"
 
 **Newlines inside values** — A quoted field can span multiple lines. Most parsers handle this correctly; most manual string splits do not.
 
-**Encoding** — Older files are often ISO-8859-1 or Windows-1252, not UTF-8. You'll know when you hit a `UnicodeDecodeError`. When that happens, try `encoding='latin-1'` first — it covers both ISO-8859-1 and Windows-1252 and handles the vast majority of cases. Files from Excel, government databases, or anything generated on Windows before 2018 are the usual offenders.
+**Encoding** — Older files are often ISO-8859-1 or Windows-1252, not UTF-8. You'll know when you hit a `UnicodeDecodeError`. When that happens, try `encoding='cp1252'` first. That's Python's name for Windows-1252, and it reads the printable characters of both. Avoid `encoding='latin-1'` as a catch-all: it never raises an error, so a Windows file loads without complaint while its curly quotes, dashes and € signs turn into invisible control characters. Files from Excel, government databases, or anything generated on Windows before 2018 are the usual offenders.
 
 **Trailing whitespace / inconsistent quoting** — Real-world exports are messy. Columns may have extra spaces; some values may be quoted unnecessarily.
 
@@ -68,7 +69,7 @@ Pandas infers types automatically: numbers become `int64` or `float64`, dates st
 ```python
 df = pd.read_csv(
     "data.csv",
-    encoding="latin-1",        # for non-UTF-8 files
+    encoding="cp1252",         # for older Windows files
     sep=";",                   # for semicolon-delimited files
     skiprows=2,                # skip header garbage at the top
     parse_dates=["created_at"],# parse date columns
@@ -128,7 +129,7 @@ For API responses (already a string, not a file):
 ```python
 import requests
 
-response = requests.get("https://api.example.com/users")
+response = requests.get("https://api.example.com/users", timeout=30)
 data = response.json()   # equivalent to json.loads(response.text)
 ```
 
@@ -152,9 +153,7 @@ flat = {
 }
 ```
 
-`json_normalize()` handles the common case well, but it breaks down when the structure is inconsistent across records — some objects have a field, others don't, some nest it differently. In those cases, you're better off writing a small helper function that extracts exactly what you need than fighting `normalize`'s assumptions. Explicit is safer than clever when your data comes from the outside world.
-
-For deeply nested or variable structures, `pandas.json_normalize()` handles most cases:
+With many records, let `pandas.json_normalize()` do the flattening:
 
 ```python
 import pandas as pd
@@ -167,6 +166,10 @@ records = [
 df = pd.json_normalize(records)
 # columns: id, author.name, stats.views
 ```
+
+A field that some records lack isn't a problem, because those rows get `NaN`. The trouble starts when the same information arrives in different shapes. If one record has `"author": {"name": "Alice"}`, another has `"author": "Bob"` and a third has `"author": {"full_name": "Eve"}`, you get three separate columns, each mostly empty, and no error. Lists aren't expanded either. A `tags` list ends up as a Python list inside a single cell.
+
+So check `df.columns` after normalizing. If the shapes vary, write a small helper function that extracts exactly the fields you need, as above. Explicit is safer than clever when your data comes from the outside world.
 
 ### Writing JSON
 
@@ -190,8 +193,8 @@ with open("output.json", "w", encoding="utf-8") as f:
 import json
 import pandas as pd
 
-with open("data.json") as f:
-    records = json.load(f)
+with open("data.json", encoding="utf-8") as f:
+    records = json.load(f)["users"]   # the list of records, not the object around it
 
 df = pd.json_normalize(records)
 df.to_csv("output.csv", index=False)
@@ -223,9 +226,10 @@ Read it like this:
 import json
 
 records = []
-with open("data.jsonl") as f:
+with open("data.jsonl", encoding="utf-8") as f:
     for line in f:
-        records.append(json.loads(line.strip()))
+        if line.strip():   # skip blank lines, which json.loads can't parse
+            records.append(json.loads(line))
 ```
 
 Or with pandas:

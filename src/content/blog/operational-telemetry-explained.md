@@ -130,3 +130,4 @@ Operational telemetry is just a system reporting on its own health so that you, 
 - **[Building Your First Data Pipeline](/article/building-your-first-data-pipeline/)** — the same collect → store → visualize pattern, applied to business data instead of system health.
 - **[Pulling Data from REST APIs](/article/pulling-data-from-apis/)** — the request/response mechanics behind most health-check and telemetry-shipping code.
 - **[KPIs Are a Cultural Change, Not a Dashboard Project](/article/kpis-are-a-cultural-change/)** — why a dashboard alone doesn't fix anything until people actually act on what it shows.
+- **[Building an Agent Harness for Data Engineering](/article/agent-harness-for-data-engineering/)** — what the audit log looks like when the thing being watched is an AI agent.

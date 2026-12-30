@@ -70,7 +70,7 @@ API_URL = "https://api.example.com/data"
 OUTPUT_FILE = "data/raw/output.csv"
 
 def fetch_data():
-    response = requests.get(API_URL, params={"limit": 100})
+    response = requests.get(API_URL, params={"limit": 100}, timeout=30)
     response.raise_for_status()
     return response.json()
 
@@ -92,6 +92,7 @@ This pattern (fetch, validate, write) is the basis of every article in this seri
 
 ## Next Steps
 
+- **[Python Virtual Environments](/article/python-virtual-environments/)**: Worth setting up before you install `requests` or anything else.
 - **[Working with CSV and JSON](/article/working-with-csv-and-json/)**: The two most common data formats in detail.
 - **[Pulling Data from REST APIs](/article/pulling-data-from-apis/)**: Authentication, pagination, and error handling.
 - **[Python & Pandas for Data Wrangling](/article/python-pandas-data-wrangling/)**: Transforming and reshaping data once you have collected it.

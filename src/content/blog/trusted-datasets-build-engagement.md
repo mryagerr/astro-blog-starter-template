@@ -2,6 +2,7 @@
 title: 'Start With Data Stakeholders Already Trust'
 description: 'Building analytics on well-known public datasets earns stakeholder credibility before you write a single custom pipeline. Once the framework proves itself on familiar ground, automation and analytics compound the value without the credibility risk.'
 pubDate: 'May 08 2026'
+updatedDate: 'Dec 30 2026'
 heroImage: '/blog-trusted-datasets.png'
 difficulty: 'low'
 tags: ['collection', 'analysis', 'pipelines']
@@ -40,10 +41,11 @@ Other reliable starting points:
 | American Community Survey | US Census Bureau | Demographics, income, education, housing by geography |
 | World Bank Open Data | World Bank | Global development indicators across 200+ countries |
 | Our World in Data | Oxford / Global Change Data Lab | Cleaned, well-cited global data on health, energy, poverty |
-| data.gov | US Federal Government | Hundreds of agency datasets across domains |
-| Yahoo Finance / yfinance | Financial markets | Historical equity prices, widely cited, easy to cross-check |
+| [data.gov](https://www.data.gov/) | US federal, state and local agencies | A catalog with roughly half a million entries; quality varies by agency |
 
-None of these require special access, paid subscriptions, or complex authentication. They are available to anyone — which is exactly the point. The stakeholder could pull the same data themselves if they wanted to verify your numbers. That option is what makes the data trustworthy.
+None of these need a subscription or special access; at most they ask you to register for a free API key. They are available to anyone — which is exactly the point. The stakeholder could pull the same data themselves if they wanted to verify your numbers. That option is what makes the data trustworthy.
+
+One popular source is missing from the table on purpose. The `yfinance` library is a convenient way to get stock prices, but its own [project page](https://pypi.org/project/yfinance/) says it is not affiliated with, endorsed or vetted by Yahoo, and that Yahoo's finance API is meant for personal use only. That is fine for learning. It is a poor foundation for a report whose selling point is that nobody can question the source.
 
 ## The Credibility Transfer in Practice
 
@@ -61,29 +63,34 @@ This does not mean proprietary analysis is less valuable. It means the credibili
 
 ## Building Automation on a Trusted Foundation
 
-The second advantage of public datasets is that they are stable and repeatable — which makes them ideal foundations for automated pipelines.
+The second advantage of public datasets is that they arrive on a published schedule in a documented format — which makes them good foundations for automated pipelines.
 
 A stakeholder who trusts the underlying data will say yes to automation faster. "We should have a script that pulls the latest unemployment data from BLS every month and updates this report automatically" is an easy conversation when the data itself is already trusted. The automation becomes the obvious next step rather than a new risk to evaluate.
 
-Here is a minimal example using the FRED API. A free API key is available at fred.stlouisfed.org:
+Here is a minimal example using the [FRED API](https://fred.stlouisfed.org/docs/api/fred/series_observations.html). Register for a free key at fred.stlouisfed.org and set it as the environment variable `FRED_API_KEY`:
 
 ```python
-import requests
+import os
 import sqlite3
 
-FRED_BASE = "https://api.stlouisfed.org/fred/series/observations"
-API_KEY = "your_fred_api_key"
+import requests
+
+FRED_URL = "https://api.stlouisfed.org/fred/series/observations"
 
 def fetch_fred_series(series_id: str, start_date: str) -> list[dict]:
     params = {
         "series_id": series_id,
-        "api_key": API_KEY,
+        "api_key": os.environ["FRED_API_KEY"],
         "file_type": "json",
         "observation_start": start_date,
     }
-    response = requests.get(FRED_BASE, params=params)
+    response = requests.get(FRED_URL, params=params, timeout=30)
     response.raise_for_status()
     return response.json()["observations"]
+
+def to_number(value: str) -> float | None:
+    """FRED sends every value as text, and "." where there is no value."""
+    return None if value == "." else float(value)
 
 def save_to_db(records: list[dict], series_id: str, db_path: str) -> None:
     con = sqlite3.connect(db_path)
@@ -91,13 +98,13 @@ def save_to_db(records: list[dict], series_id: str, db_path: str) -> None:
         CREATE TABLE IF NOT EXISTS fred_observations (
             series_id TEXT,
             date TEXT,
-            value TEXT,
+            value REAL,
             PRIMARY KEY (series_id, date)
         )
     """)
     con.executemany(
         "INSERT OR REPLACE INTO fred_observations VALUES (?, ?, ?)",
-        [(series_id, r["date"], r["value"]) for r in records],
+        [(series_id, r["date"], to_number(r["value"])) for r in records],
     )
     con.commit()
     con.close()
@@ -105,14 +112,38 @@ def save_to_db(records: list[dict], series_id: str, db_path: str) -> None:
 if __name__ == "__main__":
     records = fetch_fred_series("UNRATE", "2020-01-01")  # unemployment rate
     save_to_db(records, "UNRATE", "economic_data.db")
-    print(f"Stored {len(records)} observations")
+
+    gaps = [r["date"] for r in records if r["value"] == "."]
+    print(f"Stored {len(records)} observations; months with no value: {gaps or 'none'}")
 ```
 
-This pattern — pull, store, upsert — is the same for every public dataset. It runs in under two seconds, can be scheduled via cron or a workflow orchestrator, and produces a local database that is trivial to query.
+This pattern — pull, store, upsert — is much the same for every public dataset. It can be [scheduled with cron or a workflow orchestrator](/article/scheduling-and-automating-pipelines/), and it produces a local database that is easy to query. One caution: FRED's key travels in the web address, so an error message from `raise_for_status()` contains it. Keep those logs private.
 
-Once the pipeline runs reliably, the analytics layer can be built on top without worrying about whether the data source will change format, lose availability, or require renegotiated access. Public statistical agencies publish stable APIs with long deprecation windows. The infrastructure investment is durable.
+## Trusted Is Not the Same as Uninterrupted
 
-The time savings compound quickly. A report that ran manually every month — log in, download, clean, paste into a template, send — now runs unattended. The analyst's time shifts from data wrangling to interpretation. The stakeholder gets fresher numbers with less lag. Both outcomes happen because the underlying data was stable enough to automate against.
+It is tempting to treat official statistics as a utility that never goes down. In late 2025 it did.
+
+The US government shut down from October 1 to November 12, 2025. The Bureau of Labor Statistics [suspended the household survey](https://www.bls.gov/cps/methods/2025-federal-government-shutdown-impact-cps.htm) behind the unemployment rate, and said the missing answers would not be collected afterwards. There is no October 2025 unemployment rate, and there never will be. Most of the [consumer price index for that month](https://www.bls.gov/cpi/additional-resources/2025-federal-government-shutdown-impact-cpi-faq.htm) is missing too. Those are two of the most recognizable economic series in the country.
+
+A pipeline that is not ready for this does not crash. It gets the answer wrong. FRED marks the missing month with a period, and a script that stores FRED's values as text will store the period as well. Here are three months as first published, September 4.4, October missing and November 4.6, averaged in SQLite:
+
+| How October is stored | `AVG(value)` |
+|---|---|
+| `"."` as text | **3.0** |
+| `NULL` | **4.5** |
+
+SQLite treats text that is not a number as zero, so the average drops to a level that looks like very good news. The `to_number` function above exists to prevent exactly that. The BLS does the same with its own figures: its 2025 average for the affected price indexes uses the eleven months it has.
+
+Two more habits keep a public-data report honest:
+
+- **Expect revisions.** The November 2025 unemployment rate was [published as 4.6%](https://www.bls.gov/opub/ted/2025/unemployment-rate-4-6-percent-in-november-2025.htm) and [revised to 4.5%](https://www.bls.gov/news.release/archives/empsit_01092026.htm) a month later. Re-download the whole period on each run, as the script above does, and print the retrieval date on the report. Otherwise a stakeholder who checks your number against an old news story will find a mismatch and blame you.
+- **Expect the interface to move.** The St. Louis Fed [launched a second version of the FRED API](https://news.research.stlouisfed.org/2025/11/fred-launches-new-version-of-api/) in November 2025. The first version, used here, is still documented alongside it, but no interface lasts forever.
+
+None of this is a reason to avoid public data. The gap was announced, explained and footnoted by the agency itself, which is more than most internal systems manage. That openness is what "trusted" should mean: the source tells you when the number is missing.
+
+## What Automation Buys
+
+The time savings compound quickly. A report that ran manually every month — log in, download, clean, paste into a template, send — now runs unattended. The analyst's time shifts from data wrangling to interpretation. The stakeholder gets fresher numbers with less lag. Both outcomes happen because the source is documented well enough to automate against.
 
 ## Analytics on a Known Baseline
 
@@ -120,11 +151,11 @@ The analytical power of public data is not the data itself — it is the baselin
 
 When you know what normal looks like from an authoritative external source, you can identify when your internal data deviates from it. That deviation is often where the real insight lives.
 
-Employment data from BLS tells you what the labor market looks like nationally. If your company's voluntary turnover rate diverges from the national trend, that divergence warrants investigation. You would not have known to look without the external baseline.
+The quits rate in the BLS's [Job Openings and Labor Turnover Survey](https://www.bls.gov/jlt/) tells you how often people are leaving jobs by choice. If your company's voluntary turnover diverges from the rate for your industry, that divergence warrants investigation. You would not have known to look without the external baseline.
 
-CPI data tells you what inflation looks like. If your supplier costs are rising faster than CPI, you have a vendor-specific problem, not a macroeconomic one. That distinction changes the action you take.
+The BLS's [Producer Price Index](https://www.bls.gov/ppi/) tells you what sellers in a given industry are charging. If your supplier's prices are rising faster than the index for that supplier's industry, the problem is your vendor; if both are rising together, switching vendors will not help. The better-known CPI is the wrong ruler here, because it measures what households pay, not what businesses pay.
 
-World Bank population data tells you how your total addressable market is growing by country. If your international sales are growing more slowly than the addressable market, the gap is a lead indicator worth examining.
+World Bank population data tells you how your total addressable market is growing by country. If your international sales are growing more slowly than the addressable market, the gap is worth examining.
 
 ```
 External baseline: What is true for the world
@@ -154,13 +185,13 @@ Each phase builds on the prior one. Phase three is only credible because phase o
 
 ## Where to Start
 
-If you have not built on public data before, FRED is the lowest-friction starting point. Free API key, excellent documentation, 800,000+ economic series, stable JSON output. The unemployment rate (`UNRATE`) and CPI (`CPIAUCSL`) are recognizable to almost any stakeholder in almost any industry.
+If you have not built on public data before, FRED is the lowest-friction starting point. Free API key, excellent documentation, 800,000+ economic series, simple JSON output. The unemployment rate (`UNRATE`) and CPI (`CPIAUCSL`) are recognizable to almost any stakeholder in almost any industry — and both have the October 2025 gap, so they are a good first test of your code.
 
-If your work is more geographic, the Census Bureau's API covers the American Community Survey with demographic and economic variables down to the census tract level. You can pull income, educational attainment, and population by ZIP code and benchmark anything geography-dependent against it.
+If your work is more geographic, the Census Bureau's API covers the American Community Survey with demographic and economic variables down to the census tract level. You can pull income, educational attainment, and population by ZIP Code Tabulation Area, the Bureau's approximation of a ZIP code, and benchmark anything geography-dependent against it.
 
 If your domain is global, Our World in Data provides cleaned, well-documented CSV exports on hundreds of topics. The cleaning work has already been done, the methodology is cited, and the data is widely referenced in academic and policy contexts — which means your stakeholder has likely encountered it before.
 
-Start with one series. Pull it. Store it. Plot it. Show a stakeholder who already knows what it should look like. Let them verify your numbers against their own knowledge.
+Start with one series. Pull it. Store it. [Plot it](/article/visualizing-data-with-python/). Show a stakeholder who already knows what it should look like. Let them verify your numbers against their own knowledge.
 
 That verification — the moment they nod and say "yes, that matches what I'd expect" — is the foundation everything else is built on.
 

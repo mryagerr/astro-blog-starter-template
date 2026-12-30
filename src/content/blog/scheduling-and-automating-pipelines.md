@@ -2,6 +2,7 @@
 title: 'Scheduling and Automating Data Pipelines'
 description: 'Move from manually running scripts to pipelines that run on a schedule — using cron, Python schedulers, and lightweight orchestration tools.'
 pubDate: 'Mar 25 2026'
+updatedDate: 'Dec 30 2026'
 heroImage: '/blog-scheduling.png'
 difficulty: 'high'
 tags: ['pipelines']
@@ -13,7 +14,7 @@ A script you run manually is a chore. A script that runs on a schedule is a pipe
 
 Not every script needs a schedule. Automate when:
 
-- The data needs to be fresh (daily prices, hourly API polls, real-time feeds)
+- The data needs to be fresh (daily prices, hourly API polls, [real-time feeds](/article/working-with-websockets-and-streaming-data/))
 - The script runs more than once a week
 - Other people or systems depend on the output being available
 
@@ -21,7 +22,7 @@ Don't automate scripts that are still changing or that fail intermittently. Fix 
 
 ## Option 1: Cron (Linux/macOS)
 
-Cron is the simplest scheduler available on any Unix system. It requires no installation and has zero runtime overhead.
+Cron is the simplest scheduler there is. It's already installed on macOS and on most Linux servers, though not in slim Docker images, and it uses almost no resources.
 
 ### Basic Cron Syntax
 
@@ -47,11 +48,28 @@ Common patterns:
 # Every 15 minutes
 */15 * * * * /usr/bin/python3 /home/user/scripts/check_feed.py
 
-# Every weekday at market close (4 PM ET, UTC-4 = 8 PM UTC)
-0 20 * * 1-5 /usr/bin/python3 /home/user/scripts/daily_close.py
+# Every weekday after the US market close (server clock set to UTC)
+5 21 * * 1-5 /usr/bin/python3 /home/user/scripts/daily_close.py
 ```
 
-Edit your crontab with `crontab -e`. Always use absolute paths — cron runs in a minimal environment with no PATH.
+Edit your crontab with `crontab -e`. Use absolute paths for the interpreter, the script and every file the script opens. Cron starts jobs in your home directory with a bare environment: on Ubuntu, `PATH` is just `/usr/bin:/bin`, and nothing from your `.bashrc` or `.profile` is loaded.
+
+### Time Zones and Daylight Saving
+
+Cron reads those times in the server's time zone, and most cloud servers run on UTC. That matters for anything tied to local time. The US stock market's regular session closes at 4 PM in New York all year, but 4 PM in New York is not a fixed UTC time:
+
+| | Market close, in UTC | `0 20 * * 1-5` runs at | `5 21 * * 1-5` runs at |
+|---|---|---|---|
+| Summer (EDT, UTC-4) | 20:00 | 4:00 PM New York | 5:05 PM New York |
+| Winter (EST, UTC-5) | 21:00 | **3:00 PM New York** | 4:05 PM New York |
+
+A job set to 20:00 UTC looks right in July. From November to March it runs an hour before the close and saves prices that aren't final, without raising an error. There are three ways to handle it:
+
+- **Pick a UTC time that is late enough in both seasons.** `5 21 * * 1-5` always runs after the close. It just waits an extra hour in summer.
+- **Set `CRON_TZ`, if your cron supports it.** On Fedora and Red Hat systems, the line `CRON_TZ=America/New_York` above a job makes cron read its times in New York time. Debian and Ubuntu ship a different cron that ignores the setting and carries on in server time, so test it before relying on it.
+- **Use a scheduler that understands time zones.** APScheduler, Prefect and GitHub Actions, all covered below, do.
+
+None of these know about market holidays. The job still runs on New Year's Day, so the script has to cope with a day that has no new prices.
 
 ### Capturing Output
 
@@ -67,7 +85,7 @@ Rotate logs with `logrotate` to prevent them from growing indefinitely.
 - No built-in retry on failure
 - No dependency management between jobs
 - Difficult to monitor across multiple machines
-- Doesn't handle daylight saving time transitions well
+- No time zone setting per job on Debian and Ubuntu
 
 For simple single-machine pipelines, cron is the right tool. For anything more complex, use a proper scheduler.
 
@@ -86,7 +104,11 @@ def fetch_data():
     print(f"Running fetch at {datetime.now()}")
     # your data collection logic here
 
-@scheduler.scheduled_job("cron", hour=6, minute=0)
+@scheduler.scheduled_job(
+    "cron",
+    day_of_week="mon-fri", hour=16, minute=5,
+    timezone="America/New_York",   # 4:05 PM New York time, all year
+)
 def daily_report():
     print("Running daily report")
     # your report logic here
@@ -110,18 +132,23 @@ When your pipeline has multiple steps, dependencies, and you want observability,
 ```bash
 pip install prefect
 prefect server start   # starts the local UI at http://localhost:4200
+
+# In a second terminal: send your runs to that server, so they show up in the UI
+prefect config set PREFECT_API_URL=http://127.0.0.1:4200/api
 ```
 
 ### Defining a Flow
 
 ```python
+from pathlib import Path
+
 from prefect import flow, task
 import pandas as pd
 import requests
 
 @task(retries=3, retry_delay_seconds=60)
 def fetch_prices(ticker: str) -> list:
-    response = requests.get(f"https://api.example.com/prices/{ticker}")
+    response = requests.get(f"https://api.example.com/prices/{ticker}", timeout=30)
     response.raise_for_status()
     return response.json()["prices"]
 
@@ -129,12 +156,13 @@ def fetch_prices(ticker: str) -> list:
 def clean_prices(prices: list) -> pd.DataFrame:
     df = pd.DataFrame(prices)
     df["price"] = pd.to_numeric(df["price"], errors="coerce")
-    df.dropna(subset=["price"], inplace=True)
-    return df
+    return df.dropna(subset=["price"])
 
 @task
 def save_prices(df: pd.DataFrame, ticker: str):
-    df.to_csv(f"data/cleaned/{ticker}_prices.csv", index=False)
+    out_dir = Path("data/cleaned")
+    out_dir.mkdir(parents=True, exist_ok=True)
+    df.to_csv(out_dir / f"{ticker}_prices.csv", index=False)
     print(f"Saved {len(df)} rows for {ticker}")
 
 @flow(name="daily-price-pipeline")
@@ -150,14 +178,19 @@ if __name__ == "__main__":
 
 ### Scheduling a Flow
 
-```python
-from prefect.schedules import CronSchedule
+Replace the last two lines of the script with a call to `serve`, which registers the schedule and then keeps running, waiting for the next run to come due:
 
-price_pipeline.serve(
-    name="daily-prices",
-    cron="0 20 * * 1-5",  # weekdays at 8 PM UTC
-)
+```python
+from prefect.schedules import Cron
+
+if __name__ == "__main__":
+    price_pipeline.serve(
+        name="daily-prices",
+        schedule=Cron("5 16 * * 1-5", timezone="America/New_York"),
+    )
 ```
+
+Because the schedule carries its own time zone, 4:05 PM means 4:05 PM in New York in January and in July. The shorter form, `serve(cron="5 16 * * 1-5")`, also works, but it runs in UTC.
 
 Prefect gives you:
 - **Automatic retries** with configurable backoff
@@ -172,7 +205,9 @@ Scheduled jobs fail silently by default. Add alerting so failures don't go unnot
 ### Simple Email Alert (via smtplib)
 
 ```python
+import os
 import smtplib
+import traceback
 from email.message import EmailMessage
 
 def send_alert(subject: str, body: str):
@@ -182,27 +217,35 @@ def send_alert(subject: str, body: str):
     msg["To"] = "you@example.com"
     msg.set_content(body)
 
-    with smtplib.SMTP("smtp.gmail.com", 587) as smtp:
+    with smtplib.SMTP("smtp.gmail.com", 587, timeout=30) as smtp:
         smtp.starttls()
-        smtp.login("pipeline@example.com", "your-app-password")
+        smtp.login("pipeline@example.com", os.environ["SMTP_PASSWORD"])
         smtp.send_message(msg)
 
 # Wrap your main function
 if __name__ == "__main__":
     try:
         run_pipeline()
-    except Exception as e:
-        send_alert("Pipeline failed", str(e))
+    except Exception:
+        send_alert("Pipeline failed", traceback.format_exc())
         raise
 ```
+
+Send the full traceback rather than `str(e)`. For a missing column, `str(e)` is just the column's name in quotes, which tells you very little at 7 AM. The password comes from the environment, which [Secrets Management](#secrets-management) covers below.
+
+This alert only fires when the script starts and then fails. If the server is down or the crontab line is wrong, nothing runs and nothing is sent. A freshness check on the output, run from somewhere else, catches that case.
 
 ### Logging to File
 
 ```python
 import logging
+from pathlib import Path
+
+LOG_DIR = Path(__file__).parent / "logs"   # next to the script, not wherever cron starts
+LOG_DIR.mkdir(exist_ok=True)
 
 logging.basicConfig(
-    filename="logs/pipeline.log",
+    filename=LOG_DIR / "pipeline.log",
     level=logging.INFO,
     format="%(asctime)s %(levelname)s %(message)s",
 )
@@ -282,18 +325,37 @@ For pipelines that run in GitHub Actions, store secrets in the repository settin
 
 ```yaml
 # .github/workflows/pipeline.yml
+name: Daily pipeline
+
+on:
+  schedule:
+    - cron: "5 16 * * 1-5"          # 4:05 PM New York time, Monday to Friday
+      timezone: "America/New_York"  # leave this out and GitHub uses UTC
+  workflow_dispatch:                # adds a button for running it by hand
+
 jobs:
   run:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements.txt
       - run: python run.py
         env:
           EXAMPLE_API_KEY: ${{ secrets.EXAMPLE_API_KEY }}
           SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
 ```
 
-Secrets set this way are never exposed in logs — GitHub redacts them automatically.
+GitHub masks these values if they show up in the logs, but only when it finds the exact text. Its documentation says that [automatic redaction is not guaranteed](https://docs.github.com/en/actions/reference/security/secure-use), because a secret that has been encoded, split or embedded in JSON no longer matches. Don't print credentials and rely on the mask.
+
+[GitHub's schedule documentation](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule) lists three limits to know about before you depend on it:
+
+- The schedule only runs from the default branch. A workflow file on a feature branch won't fire.
+- Runs can start late, or be dropped, when GitHub is busy. The start of every hour is the worst time, so avoid minute 0.
+- In a public repository, schedules switch off after 60 days without any activity.
 
 ### Production Servers: Environment Variables
 
@@ -302,11 +364,20 @@ On a VPS or cloud VM, set environment variables at the system or service level r
 ```ini
 # /etc/systemd/system/pipeline.service
 [Service]
-Environment="EXAMPLE_API_KEY=sk-live-abc123..."
+EnvironmentFile=/etc/pipeline.env
 ExecStart=/usr/bin/python3 /opt/pipeline/run.py
 ```
 
-Or export them in the shell profile (`.bashrc` / `.profile`) if running from cron.
+```bash
+sudo chmod 600 /etc/pipeline.env   # one KEY=value per line, readable by root only
+```
+
+Keep the values in that separate file rather than writing them into the unit with `Environment=`. The systemd manual (`man systemd.exec`) warns that variables set in a unit can be read by unprivileged users on the machine, and recommends `LoadCredential=` for passwords and keys that need stronger protection.
+
+Cron is the case that catches people out. It doesn't read `.bashrc` or `.profile`, so a key exported there works when you run the script by hand and is missing when cron runs it. Two things do work:
+
+- **Load `.env` inside the script**, as shown above. `load_dotenv()` starts looking in the script's own folder, so it finds the file no matter where cron starts the job.
+- **Set the variable in the crontab.** A line such as `EXAMPLE_API_KEY=sk-live-abc123...` above the jobs applies to every job below it.
 
 The principle in all cases is the same: secrets live in the environment, not in the code. The script reads them with `os.environ["KEY"]` — if the variable is missing, the pipeline fails immediately with a clear `KeyError` rather than silently using a wrong value.
 
@@ -316,6 +387,7 @@ The principle in all cases is the same: secrets live in the environment, not in 
 |-----------|-----------------|
 | Single script, simple schedule | Cron |
 | Python process with in-built scheduling | APScheduler |
+| Code already on GitHub, no server to run it on | GitHub Actions |
 | Multi-step pipeline, need retries + UI | Prefect |
 | Large team, complex dependencies | Airflow or Dagster |
 

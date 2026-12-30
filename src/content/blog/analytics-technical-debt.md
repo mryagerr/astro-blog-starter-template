@@ -2,6 +2,7 @@
 title: "Don't Build Analytical Castles on Sand"
 description: 'Technical debt is just as real in analytics as it is in software. Brittle queries, undocumented assumptions, and untested transformations compound silently until something breaks.'
 pubDate: 'Mar 28 2026'
+updatedDate: 'Dec 30 2026'
 heroImage: '/blog-analytics-debt.png'
 difficulty: 'high'
 tags: ['analysis', 'culture']
@@ -20,7 +21,7 @@ Common forms:
 | Debt Type | What It Looks Like |
 |---|---|
 | **Hardcoded thresholds** | `WHERE revenue > 1000` — why 1000? No one remembers. |
-| **Undocumented joins** | A LEFT JOIN added "to fix a discrepancy" that now silently drops 12% of rows. |
+| **Undocumented joins** | An INNER JOIN added "to fix a discrepancy" that now silently drops 12% of rows. |
 | **Copy-paste queries** | The same 80-line CTEs duplicated across 14 dashboards with slight variations. |
 | **One-off scripts gone permanent** | A Python file called `temp_fix_june.py` that runs in production every night. |
 | **Untested transformations** | Business logic that's never been validated against a known-good sample. |
@@ -66,6 +67,18 @@ reported_churn = min(churn_v1, churn_v2)  # matches the slide deck
 
 Each of these is a deferred decision. Deferred decisions accumulate. When the person who deferred them leaves, the decisions become permanent.
 
+The first one is also wrong today, not just risky tomorrow. A `LEFT JOIN` protects you from losing rows, not from gaining them. Suppose Ana has three orders, Ben has one and Cy has none:
+
+| id | name | revenue |
+|---|---|---|
+| 1 | Ana | 75 |
+| 1 | Ana | 100 |
+| 1 | Ana | 250 |
+| 2 | Ben | 40 |
+| 3 | Cy | NULL |
+
+Three customers became five rows. Anyone who later counts customers from this result, or averages a customer attribute over it, gets a wrong answer that looks fine. The comment says "just LEFT JOIN for now". The next reader has no way to know what it broke.
+
 ## The Cost Profile
 
 Software technical debt surfaces visibly: builds slow down, tests fail, bugs increase. Analytical debt hides better. The dashboard still loads. The report still runs. The number still looks plausible.
@@ -78,6 +91,16 @@ The cost surfaces in three ways:
 
 **3. Inability to change the system safely.** The most common symptom. The pipeline cannot be refactored because nobody knows what depends on it. A definition cannot be updated because it is hardcoded in eleven places. The system becomes read-only by default.
 
+## Two Documented Cases
+
+Most analytical debt is discovered privately. These two were investigated in public.
+
+**A formula nobody tested.** In 2012 JPMorgan Chase lost [at least $6.2 billion](https://www.hsgac.senate.gov/wp-content/uploads/imo/media/doc/REPORT%20-%20JPMorgan%20Chase%20Whale%20Trades%20%284-11-13%29.pdf) on credit derivatives held by its London office. The model that measured the risk of those trades ran on spreadsheets that people filled in by copying and pasting. One formula divided by the sum of two numbers where the author had meant their average. The bank's own task force said this ["likely had the effect of muting volatility by a factor of two"](https://www.accountingweb.co.uk/tech/excel/excel-errors-jp-morgans-whale-sized-classic), and that it was unclear when the error had crept in. The formula did not cause the loss. It made the risk look smaller than it was. One example worked out by hand and kept as a test would have shown the difference.
+
+**A load that lost rows and kept going.** In autumn 2020, [15,841 positive COVID-19 tests](https://www.gov.uk/government/news/phe-statement-on-delayed-reporting-of-covid-19-cases) were left out of England's reported figures over eight days, and those cases reached contact tracers late. Lab results were being passed along in an old Excel file format, and the files had [hit its size limit](https://www.theregister.com/2020/10/05/excel_england_coronavirus_contact_error/). The totals that were published looked like ordinary totals. A check that compares rows received with rows loaded catches this on the first day.
+
+Neither case needed a better model or a bigger budget. Each needed one check that was not there.
+
 ## Paying Down Analytical Debt
 
 The controls that manage software technical debt apply directly to analytics. None of this requires new tooling.
@@ -87,8 +110,9 @@ The controls that manage software technical debt apply directly to analytics. No
 If a transformation matters, write a test for it. Vitest, pytest, dbt tests, even a simple assertion — anything that fails loudly when the logic breaks.
 
 ```python
+# revenue.py
 def calculate_net_revenue(gross: float, refunds: float) -> float:
-    """Net revenue after refunds. Refunds cannot exceed gross."""
+    """Net revenue for ONE ORDER. An order cannot be refunded for more than it cost."""
     if refunds > gross:
         raise ValueError(f"Refunds ({refunds}) exceed gross revenue ({gross})")
     return gross - refunds
@@ -96,6 +120,9 @@ def calculate_net_revenue(gross: float, refunds: float) -> float:
 
 ```python
 # test_revenue.py
+import pytest
+from revenue import calculate_net_revenue
+
 def test_net_revenue_basic():
     assert calculate_net_revenue(100.0, 20.0) == 80.0
 
@@ -106,6 +133,8 @@ def test_net_revenue_refunds_exceed_gross():
     with pytest.raises(ValueError):
         calculate_net_revenue(50.0, 75.0)
 ```
+
+The words "one order" in that description matter. Applied to a month instead, the same check would reject valid data, because refunds in January can exceed January's sales when December's gifts come back. Writing the test is often the moment an assumption like that gets noticed.
 
 An untested transformation is a promise with no accountability.
 
@@ -137,8 +166,8 @@ If the same metric is calculated in multiple places, it will eventually diverge.
 WITH prior_active AS (
     SELECT customer_id
     FROM transactions
-    WHERE transaction_date BETWEEN CURRENT_DATE - INTERVAL '180 days'
-                               AND CURRENT_DATE - INTERVAL '90 days'
+    WHERE transaction_date >= CURRENT_DATE - INTERVAL '180 days'
+      AND transaction_date <  CURRENT_DATE - INTERVAL '90 days'
     GROUP BY customer_id
 ),
 current_active AS (
@@ -158,6 +187,8 @@ SELECT
 FROM prior_active p
 LEFT JOIN current_active c USING (customer_id)
 ```
+
+One character in this query is easy to get wrong. The earlier window ends with `<`, so day 90 belongs only to the current window. It is tempting to write `BETWEEN` instead, but `BETWEEN` includes both ends. A customer whose only purchase was exactly 90 days ago would then sit in both windows and count as retained. Nothing would fail; the churn rate would just be a little too low, every day. If the definition lives in one file, that gets fixed once. If it is pasted into fourteen dashboards, some of them will keep the bug.
 
 ### Version Control Everything
 
@@ -213,7 +244,7 @@ These are not demanding standards. They are the minimum for analysis that drives
 
 ## The Underlying Risk
 
-The output of analysis is trust. Stakeholders trust the numbers, make decisions based on them, and hold the analyst accountable for the results. That trust is fragile: a single unexplained discrepancy, a dashboard that contradicts another, or a metric that changes definition silently takes months to recover from.
+The output of analysis is trust. Stakeholders trust the numbers, make decisions based on them, and hold the analyst accountable for the results. That trust is fragile: a single unexplained discrepancy, a dashboard that contradicts another, or a metric that changes definition silently can take months to recover from.
 
 Analytical technical debt is not a code quality problem. It is a trust problem. And trust, once lost to a "weird number," is expensive to rebuild.
 
