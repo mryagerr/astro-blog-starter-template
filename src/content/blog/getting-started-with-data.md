@@ -70,7 +70,7 @@ API_URL = "https://api.example.com/data"
 OUTPUT_FILE = "data/raw/output.csv"
 
 def fetch_data():
-    response = requests.get(API_URL, params={"limit": 100})
+    response = requests.get(API_URL, params={"limit": 100}, timeout=30)
     response.raise_for_status()
     return response.json()
 
