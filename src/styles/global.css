@@ -72,8 +72,7 @@ body {
 }
 
 main {
-	width: calc(100% - 2em);
-	max-width: 1100px;
+	max-width: 1100px; /* no width here: with the padding added, it would run past the right edge */
 	margin: auto;
 	padding: 3em clamp(1.5rem, 5vw, 4rem);
 }
@@ -196,7 +195,7 @@ hr {
 
 @media (max-width: 480px) {
 	body  { font-size: 16px; }
-	main  { padding: 1em 0.75em; }
+	main  { width: calc(100% - 2em); padding: 1em 0.75em; }
 
 	pre {
 		padding: 1em;
