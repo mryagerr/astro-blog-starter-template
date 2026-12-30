@@ -5,7 +5,7 @@ description: "Audit, fix, update or write articles on the Low Hanging Data blog 
 
 # Audit an article
 
-Reading an article is not checking it. In December 2026 this site had 17 articles that Google had read and declined to index. Earlier passes had read every one of them. Twelve of the 17 still contained a real error: code that failed when run, sums that didn't add up, facts that were invented or stretched. Every one of them read well. The errors showed up only when the code was run, the arithmetic redone and the source opened. So treat this as testing, not editing.
+Reading an article is not checking it. In December 2026 this site had 17 articles that Google had read and declined to index. Earlier passes had read every one of them. Twelve of the 17 still contained a real error: code that failed when run, sums that didn't add up, facts that were invented or stretched. The errors showed up only when the code was run, the arithmetic redone and the source opened. So treat this as testing, not editing.
 
 `CLAUDE.md` has the house rules (voice, dates, frontmatter, layout). This skill is about whether the content is true. Run every command from the repository root. If the skill is installed somewhere else, replace `.claude/skills/audit-articles` with its folder.
 
@@ -35,7 +35,7 @@ python3 .claude/skills/audit-articles/scripts/gsc_triage.py EXPORT.zip
 
 Read the script's output with these in mind:
 - A low "same" means that Google judged an older text, so the live one may already be better.
-- If the listed articles and the others have about the same median, that measure is probably not the cause. In December no measure separated them. When nothing does, say the cause is unknown instead of picking a favorite.
+- The other figures describe the site when Google read it, not today. If the listed articles and the others have about the same median, that measure is probably not the cause. In December no measure separated them. When nothing does, say the cause is unknown instead of picking a favorite.
 - Merging or retiring a page throws away its visitors. Propose it only with evidence of overlap and of the traffic at stake, and wait for the author's yes.
 
 **AdSense "low value content".** As of December 2026 the site shows no ads, by choice (`privacy.astro` says so), and then the notice costs nothing. Say that first. What it asks for is this same audit across the whole site, and even that doesn't guarantee approval.
