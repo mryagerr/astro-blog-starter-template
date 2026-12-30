@@ -31,37 +31,13 @@ All hero images are **1200 × 630 PNG** (OG-compatible).
 
 ---
 
-## 1. `blog-crawl-walk-run.png` — current 5/10
+## 1. `blog-crawl-walk-run.png` — replaced December 2026
 
 **Article:** Crawl, Walk, Run: Why Many Attempts Beat One Perfect Try
-**Diagnosis:** "v1.1" circle overlaps the "cumulative impact" label; "vs" sits between unevenly weighted halves; the bar chart visually fights the circle row.
 
-**Fix — single horizontal timeline, no overlap:**
+Three panels, one per stage, with the results from the article's worked example: Crawl +8.3 (Rust's gap in 2026), Walk +16 → +8 (three years), Run 146 : 100 (people who want Rust for every 100 who use it).
 
-```
-Title:
-  Line 1 (white sans):     Crawl. Walk. Run.
-  Line 2 (cyan mono):      Many Attempts Beat One Perfect Try
-
-Body — single row of 7 circles, evenly spaced, centered y=300:
-  v0.1  v0.2  v0.3   |   v1.0  v1.1   |   v2.0  v2.1
-  green green green  |   cyan cyan    |   amber amber
-   "crawl"            |   "walk"      |   "run"
-   (label above)      |   (above)     |   (above)
-
-Below the row, a single bar that grows in height left→right
-representing "cumulative impact" — height 20 → 110 px,
-8 segments matching the circles, gradient green→cyan→amber.
-
-Right side, separated by 80 px gutter, a single sad red
-dashed circle labelled "perfecting forever — never shipped".
-A faint arrow loops back into itself.
-
-Footer caption:
-  done & iterated beats perfect & waiting
-```
-
-**What to remove:** the bar chart from the current image (overlapping with circles), the "8 attempts = real impact" callout box (redundant), the "impact: 0" stub.
+The numbers must match the article. Change both together.
 
 ---
 
@@ -96,46 +72,13 @@ Footer caption:
 
 ---
 
-## 3. `blog-data-quality-gaps.png` — current 5/10
+## 3. `blog-data-quality-gaps.png` — replaced December 2026
 
 **Article:** Leave the Ivory Castle: How SMEs Expose the Gaps Your Data Hides
-**Diagnosis:** Right panel overflows; "paranoia is productive" callout overlaps the bottom caption; the "ivory castle" silhouette in the upper-left is too faint to read.
 
-**Fix — clean two-panel comparison:**
+Three panels with the three answers from the article's query example: $6,200 (the status filter alone, 4 customers), $500 (odd rows filtered out, 1 customer), $300 (after asking an expert, 2 customers).
 
-```
-Title:
-  Line 1: Trust the Data?
-  Line 2: Ask the People Who Live In It
-
-Sub-title (mono, muted, centered): "Ivory Castle vs. The Gemba"
-
-Two equal panels, 540 × 380 each, centered vertically at y=320:
-
-LEFT — outline cyan, label "IVORY CASTLE":
-  - small mock window: analyst_dashboard.sql
-  - 3 rows: 001 | active | 1200.00
-            002 | active |  875.00
-            003 | active | 2100.00
-  - footer ticks: ✓ no nulls  ✓ no dupes  ✓ joins ok
-  - small caption under panel: "data looks great!"
-
-RIGHT — outline amber, label "THE GEMBA — where work happens":
-  - SME stick figure (left) with speech bubble:
-    "status='active' just means the record wasn't deleted.
-     half those accounts haven't transacted in 3 years."
-  - small mock window: GAPS DISCOVERED (red header)
-    rows showing same IDs but with last_txn dates,
-    flagging DORMANT and TEST ACCT in red
-
-Center between panels: an arrow → labelled "go to the GEMBA"
-                       (cyan, 16 px, mono)
-
-Footer caption:
-  analyst + SME = real data quality
-```
-
-**What to remove:** the floating "paranoia is productive" badge and the redundant gray "ivory castle" silhouette in the current image. Keep all text inside panel boundaries — nothing floats over the footer.
+The numbers must match the article. Change both together.
 
 ---
 
@@ -364,9 +307,8 @@ Footer caption:
 ## Implementation order (by impact)
 
 1. **`blog-telephone-game.png`** — currently broken (cropped + off-brand). Fixes a regression visible to every reader of that article.
-2. **`blog-welcome.png`** — blank gradient, and no page uses it any more. (`blog-aws-iot.png` and `blog-stock-prediction.png` were replaced in December 2026.)
-3. **`blog-data-quality-gaps.png`, `blog-crawl-walk-run.png`** — overlapping-element fixes. Same layout, just clean up.
-4. **`blog-cheerleader-quarterback.png`, `blog-kpis-cultural.png`, `blog-tool-job-fit.png`, `blog-data-careers.png`** — design improvements. The articles are still readable with the current heroes; lowest urgency.
+2. **`blog-welcome.png`** — blank gradient, and no page uses it any more. Replaced in December 2026: `blog-aws-iot.png`, `blog-stock-prediction.png`, `blog-crawl-walk-run.png`, `blog-data-quality-gaps.png`, and five that had no spec here (`blog-parquet-duckdb.png`, `blog-not-everyone-analyst.png`, `blog-data-landscape.png`, `blog-kpi-gauge.png`, `blog-trusted-datasets.png`).
+3. **`blog-cheerleader-quarterback.png`, `blog-kpis-cultural.png`, `blog-tool-job-fit.png`, `blog-data-careers.png`** — design improvements. The articles are still readable with the current heroes; lowest urgency.
 
 ## QA checklist (before replacing any file)
 
@@ -377,3 +319,4 @@ Footer caption:
 - [ ] Background is `#0a1628` (matches the rest of the set).
 - [ ] All panel outlines are 2 px, radius 12, with 10% accent fill.
 - [ ] Reads at thumbnail size (test at 600 × 315 — homepage card size).
+- [ ] Every number in the image also appears in the article.

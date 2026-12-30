@@ -22,7 +22,7 @@ export async function GET() {
 		url('/'),
 		url('/article/'),
 		url('/projects/'),
-		url('/projects/stackoverflow-monitoring/'),
+		url('/projects/stackoverflow-monitoring/', '2026-12-30'), // change when the page's content changes
 		url('/about/'),
 		url('/contact/'),
 		url('/privacy/'),
