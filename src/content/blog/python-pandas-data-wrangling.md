@@ -2,6 +2,7 @@
 title: 'Python & Pandas for Data Wrangling'
 description: 'Load messy data into a DataFrame and use pandas to clean, reshape, and prepare it for analysis or storage.'
 pubDate: 'Mar 24 2026'
+updatedDate: 'Dec 30 2026'
 heroImage: '/blog-pandas.png'
 difficulty: 'low'
 tags: ['preparation']
@@ -328,10 +329,11 @@ Categorical encoding is especially effective on columns like `ticker` (10 unique
 | Need distributed processing across machines | Dask or Spark |
 | All you need is SQL aggregations on a file | `duckdb.sql("SELECT ... FROM 'file.parquet'")` — skip pandas entirely |
 
-A rough rule: if `df.memory_usage(deep=True).sum()` exceeds half your available RAM, or if your transformations take more than a minute on a modern laptop, evaluate DuckDB or Polars first. Both support a pandas-compatible API and are significantly faster on large datasets.
+A rough rule: if `df.memory_usage(deep=True).sum()` exceeds half your available RAM, or if your transformations take more than a minute on a modern laptop, evaluate DuckDB or Polars first. Neither is a drop-in replacement. DuckDB runs SQL, including directly on a DataFrame you already have. Polars has its own syntax (`group_by`, `join` and `fill_null` instead of `groupby`, `merge` and `fillna`) and no `loc`. The payoff can be worth the rewrite: in [a test on a 10-million-row Parquet file](/article/working-with-parquet-and-duckdb/#performance-comparison), DuckDB answered in 0.06s with 193 MB of memory. pandas took 0.42s and 1.6 GB to load the file and run the same query.
 
 ## Next Steps
 
 - **[Building Your First Data Pipeline](/article/building-your-first-data-pipeline/)** — Combine collection, cleaning, and storage into an automated workflow.
 - **[Organizing Data with SQL](/article/organizing-data-with-sql/)** — Query your clean data with SQL.
 - **[Data Cleaning and Validation](/article/data-cleaning-and-validation/)** — Systematic techniques for handling missing values, duplicates, and type mismatches.
+- **[Visualizing Data with Python](/article/visualizing-data-with-python/)** — Plotting the cleaned result with matplotlib, seaborn or plotly.

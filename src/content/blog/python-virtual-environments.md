@@ -2,6 +2,7 @@
 title: 'Python Virtual Environments'
 description: 'Isolate project dependencies with virtual environments so your projects stay reproducible and your system Python stays clean.'
 pubDate: 'Mar 28 2026'
+updatedDate: 'Dec 30 2026'
 heroImage: '/blog-python-venv.png'
 difficulty: 'low'
 tags: ['preparation']
@@ -24,7 +25,7 @@ python3 -m venv .venv
 
 ## Activating the Environment
 
-This step is where most beginners go wrong. If you run `pip install` before activating the environment, you install into your global Python — no error, no warning, just a package that works on your machine and nowhere else. Make activation a reflex before touching `pip`.
+This step is where most beginners go wrong. If you run `pip install` before activating the environment, pip targets your global Python. Some systems now block that: Ubuntu 24.04 stops with `error: externally-managed-environment`. Where nothing blocks it, the install succeeds quietly, and you have a package that works on your machine and nowhere else. Make activation a reflex before touching `pip`.
 
 Activating modifies your shell's `PATH` so that `python` and `pip` point to the environment instead of the system installation.
 
@@ -67,18 +68,20 @@ To make your project reproducible, capture the exact versions of every package:
 pip freeze > requirements.txt
 ```
 
-One gotcha: `pip freeze` captures everything — including transitive dependencies you didn't install directly. Install `pandas` and you'll see `numpy`, `python-dateutil`, `pytz`, and several others in the output. That's intentional — it's what makes the environment fully reproducible — but it surprises people the first time. Treat the file as a lockfile, not a manifest.
+One gotcha: `pip freeze` captures everything — including transitive dependencies you didn't install directly. Install just `pandas` and `requests` and nine packages show up, because each one brought its own dependencies. That's intentional — it's what makes the environment fully reproducible — but it surprises people the first time. Treat the file as a lockfile, not a manifest.
 
 This produces a file like:
 
 ```
-numpy==2.2.4
-pandas==2.2.3
-python-dateutil==2.9.0
-pytz==2025.2
-requests==2.32.3
-six==1.17.0
-tzdata==2025.2
+certifi==2026.11.20
+charset-normalizer==3.5.3
+idna==3.22
+numpy==2.6.0
+pandas==3.1.2
+python-dateutil==4.0.0
+requests==2.34.2
+tzdata==2026.6
+urllib3==2.8.1
 ```
 
 Commit `requirements.txt` to version control. Anyone who clones the project can recreate the exact same environment:

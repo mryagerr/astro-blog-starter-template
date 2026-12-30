@@ -2,6 +2,7 @@
 title: 'Working with Parquet and DuckDB'
 description: 'Use columnar storage and an in-process SQL engine to query millions of rows faster than pandas — without a database server.'
 pubDate: 'Mar 25 2026'
+updatedDate: 'Dec 30 2026'
 heroImage: '/blog-parquet-duckdb.png'
 difficulty: 'high'
 tags: ['preparation']
@@ -13,14 +14,14 @@ CSV and SQLite work fine up to a few million rows. Beyond that, query times star
 
 Parquet is a columnar file format originally developed for the Hadoop ecosystem. Instead of storing data row by row (like CSV), it stores data column by column. This has two major consequences:
 
-1. **Compression is much better.** Each column contains values of the same type, which compresses more efficiently than mixed-type rows. A 1 GB CSV often becomes 100–200 MB as Parquet.
+1. **Compression is much better.** Each column contains values of the same type, which compresses more efficiently than mixed-type rows. In the [test below](#performance-comparison), a 482 MB CSV became a 162 MB Parquet file, a third of the size.
 2. **Analytical queries are faster.** If you query only three columns from a 50-column dataset, Parquet reads only those three columns off disk. CSV must read the entire file.
 
-Parquet is the standard format for data lakes, Spark jobs, and analytical workloads. If you are storing more than a few million rows, Parquet should be your default. The compression numbers are not hypothetical: a 1 GB CSV of stock price data commonly compresses to 80–150 MB as Parquet with snappy. If you're paying for storage or transferring files regularly, the format switch pays for itself before you touch the query performance benefits.
+Parquet is the standard format for data lakes, Spark jobs, and analytical workloads. If you are storing more than a few million rows, Parquet should be your default. How much space you save depends on the data. In that same test, the repetitive `ticker` column went from 48 MB of text to almost nothing, while the random `volume` column only shrank from 74 MB to 57 MB. If you're paying for storage or transferring files regularly, the format switch pays for itself before you touch the query performance benefits.
 
 ## What is DuckDB?
 
-DuckDB is an in-process analytical SQL database. Like SQLite, it runs inside your Python process with no server required. Unlike SQLite, it is built for analytical queries — aggregations, window functions, and joins across large datasets run orders of magnitude faster.
+DuckDB is an in-process analytical SQL database. Like SQLite, it runs inside your Python process with no server required. Unlike SQLite, it is built for analytical queries: aggregations, window functions, and joins across large datasets. On the 10 million rows in the test below, averaging the closing price for every ticker took SQLite 3.1 seconds from its own table, and DuckDB 0.04 seconds straight from the Parquet file.
 
 DuckDB can query:
 - Parquet files directly (without loading them into memory)
@@ -59,7 +60,7 @@ table = pa.Table.from_pandas(df)
 pq.write_table(table, "data/parquet/prices.parquet", compression="snappy")
 ```
 
-`snappy` is the default compression — fast to decompress, moderate compression ratio. `zstd` gives better compression at a small speed cost. The rule of thumb: use snappy when query speed matters most, use zstd when you're archiving or paying per GB of storage. The performance difference is small enough that you can switch later without rewriting your pipeline logic.
+`snappy` is the default compression — fast to decompress, moderate compression ratio. `zstd` gives better compression at a small speed cost: 128 MB instead of 162 MB in the test below. The rule of thumb: use snappy when query speed matters most, use zstd when you're archiving or paying per GB of storage. The performance difference is small enough that you can switch later without rewriting your pipeline logic.
 
 ### Partitioned Parquet (for large datasets)
 
@@ -159,15 +160,88 @@ result = duckdb.sql("""
 
 ## Performance Comparison
 
-On a 10M row dataset:
+This test uses 10 million rows of made-up daily prices: 2,000 tickers, seven columns. The query keeps dates from 2024 onward and averages the closing price for each ticker.
 
 | Operation | pandas CSV | pandas Parquet | DuckDB Parquet |
 |-----------|-----------|----------------|----------------|
-| Load file | 12.4s | 2.1s | — (not loaded) |
-| Filter + aggregate | 0.8s | 0.8s | 0.2s |
-| Peak memory | 1.8 GB | 800 MB | 120 MB |
+| Load file | 0.48s | 0.27s | — (not loaded) |
+| Filter + aggregate | 0.16s | 0.15s | 0.06s |
+| Peak memory | 1,661 MB | 1,649 MB | 193 MB |
 
-DuckDB uses streaming execution — it processes data in chunks and never holds the full dataset in memory, which is why memory usage is dramatically lower. The memory number is the one that matters most in practice. Pandas loading 10M rows into 1.8 GB can kill a cloud function or a laptop with a browser open. DuckDB at 120 MB is the difference between "this works in production" and "this crashes at scale."
+Each number is the median of five runs, each in a fresh process with the files already cached by the operating system. The machine was a cloud VM with 4 vCPUs (Intel Xeon, 2.8 GHz) and 16 GB of memory, running Python 3.13, pandas 3.1.2 and DuckDB 2.0.1 in December 2026.
+
+**Memory is the real gap.** pandas needed about 1.6 GB whichever file it read, because it holds all seven columns at once. DuckDB uses streaming execution: it processes data in chunks and never holds the full dataset. It peaked at 193 MB, and 109 MB of that was Python with the libraries imported. In a small cloud function, or on a laptop with a browser open, that can decide whether the job finishes at all.
+
+**Parquet doesn't shrink pandas by itself.** You also have to ask for fewer columns. With `columns=["ticker", "date", "close"]` added to `pd.read_parquet`, loading took 0.16s and peak memory fell to 932 MB.
+
+**On older pandas, Parquet matters more.** With pandas 2.2.3 on the same machine, the CSV took 3.9s to load and the Parquet file 0.5s. By 3.1.2 the CSV reader had closed most of that gap, so speed alone is a weaker reason to switch.
+
+All of this fits easily in memory. For a harder test, [Stop Forcing Tools Into Jobs They Weren't Built For](/article/tool-job-fit/) runs 22 benchmark queries over 41.5 GB of Parquet on a machine the same size.
+
+### Run It Yourself
+
+Save this as `bench.py` and run `python bench.py make` once to create both files. Then run `python bench.py duckdb`, and the same with `csv`, `parquet` and `parquet-3-columns`. The memory reading needs Linux or macOS, and macOS reports it in bytes, so divide by 1,024 once more there.
+
+```python
+# bench.py: run "python bench.py make" once, then one method per process
+import resource, sys, time
+
+QUERY = """
+    SELECT ticker, AVG(close) AS avg_close, COUNT(*) AS days
+    FROM 'prices.parquet'
+    WHERE date >= '2024-01-01'
+    GROUP BY ticker
+"""
+
+def make(tickers=2_000, days=5_000):
+    """10M rows of random-walk daily prices, as CSV and Parquet."""
+    import numpy as np
+    import pandas as pd
+
+    rng = np.random.default_rng(42)
+    n = tickers * days
+    walk = np.cumsum(rng.normal(0, 0.015, (tickers, days)), axis=1)
+    close = np.exp(walk + rng.uniform(2, 6, (tickers, 1))).ravel().round(2)
+    dates = pd.bdate_range("2006-01-02", periods=days).strftime("%Y-%m-%d")
+    df = pd.DataFrame({
+        "ticker": np.repeat([f"T{i:04d}" for i in range(tickers)], days),
+        "date": np.tile(np.array(dates), tickers),
+        "open": (close * (1 + rng.normal(0, 0.005, n))).round(2),
+        "high": (close * 1.01).round(2),
+        "low": (close * 0.99).round(2),
+        "close": close,
+        "volume": rng.integers(10_000, 50_000_000, n),
+    })
+    df.to_csv("prices.csv", index=False)
+    df.to_parquet("prices.parquet", index=False)
+
+LOADERS = {
+    "csv": lambda pd: pd.read_csv("prices.csv"),
+    "parquet": lambda pd: pd.read_parquet("prices.parquet"),
+    "parquet-3-columns": lambda pd: pd.read_parquet(
+        "prices.parquet", columns=["ticker", "date", "close"]),
+}
+
+def run(method):
+    import duckdb
+    import pandas as pd  # imported before the clock starts
+
+    start = loaded = time.perf_counter()
+    if method == "duckdb":
+        result = duckdb.sql(QUERY).df()
+    else:
+        df = LOADERS[method](pd)
+        loaded = time.perf_counter()
+        recent = df[df["date"] >= "2024-01-01"]
+        result = recent.groupby("ticker")["close"].agg(["mean", "count"])
+    done = time.perf_counter()
+    peak_mb = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024  # KB on Linux
+    print(f"{method}: load {loaded - start:.2f}s, query {done - loaded:.2f}s, "
+          f"peak {peak_mb:,.0f} MB, {len(result)} tickers")
+
+if __name__ == "__main__":
+    make() if sys.argv[1] == "make" else run(sys.argv[1])
+```
 
 ## A Practical Pattern: ETL to Parquet
 

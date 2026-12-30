@@ -2,6 +2,7 @@
 title: 'Working with CSV and JSON'
 description: 'The two most common data formats explained — how to read, write, convert, and handle the edge cases that always come up.'
 pubDate: 'Mar 24 2026'
+updatedDate: 'Dec 30 2026'
 heroImage: '/blog-csv-json.png'
 difficulty: 'low'
 tags: ['collection', 'preparation']
@@ -32,7 +33,7 @@ Alice,"Engineer, writer, and occasional baker"
 
 **Newlines inside values** — A quoted field can span multiple lines. Most parsers handle this correctly; most manual string splits do not.
 
-**Encoding** — Older files are often ISO-8859-1 or Windows-1252, not UTF-8. You'll know when you hit a `UnicodeDecodeError`. When that happens, try `encoding='latin-1'` first — it covers both ISO-8859-1 and Windows-1252 and handles the vast majority of cases. Files from Excel, government databases, or anything generated on Windows before 2018 are the usual offenders.
+**Encoding** — Older files are often ISO-8859-1 or Windows-1252, not UTF-8. You'll know when you hit a `UnicodeDecodeError`. When that happens, try `encoding='cp1252'` first. That's Python's name for Windows-1252, and it reads the printable characters of both. Avoid `encoding='latin-1'` as a catch-all: it never raises an error, so a Windows file loads without complaint while its curly quotes, dashes and € signs turn into invisible control characters. Files from Excel, government databases, or anything generated on Windows before 2018 are the usual offenders.
 
 **Trailing whitespace / inconsistent quoting** — Real-world exports are messy. Columns may have extra spaces; some values may be quoted unnecessarily.
 
@@ -68,7 +69,7 @@ Pandas infers types automatically: numbers become `int64` or `float64`, dates st
 ```python
 df = pd.read_csv(
     "data.csv",
-    encoding="latin-1",        # for non-UTF-8 files
+    encoding="cp1252",         # for older Windows files
     sep=";",                   # for semicolon-delimited files
     skiprows=2,                # skip header garbage at the top
     parse_dates=["created_at"],# parse date columns
