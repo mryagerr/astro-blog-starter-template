@@ -71,23 +71,27 @@ df.query("score > 70 and active == True")
 
 The most important thing to know about missing values is that there's no universal right answer — the correct strategy depends on why the data is missing. Dropping nulls is the easiest choice and often the wrong one. If 30% of your rows have a null in one column, dropping them doesn't clean your data; it removes 30% of your signal.
 
+These are alternatives, not steps to run in order. Pick the one that suits each column:
+
 ```python
 # Drop rows where any column is null
-df.dropna()
+df = df.dropna()
 
 # Drop rows where a specific column is null
-df.dropna(subset=["email"])
+df = df.dropna(subset=["email"])
 
 # Fill nulls with a fixed value
-df["score"].fillna(0)
-df["city"].fillna("Unknown")
+df["score"] = df["score"].fillna(0)
+df["city"] = df["city"].fillna("Unknown")
 
 # Fill nulls with the column mean
-df["score"].fillna(df["score"].mean())
+df["score"] = df["score"].fillna(df["score"].mean())
 
 # Forward-fill (useful for time series)
-df["value"].ffill()
+df["value"] = df["value"].ffill()
 ```
+
+Notice the assignment on every line. Pandas methods return a new object and leave the original alone, so `df["score"].fillna(0)` on its own line does nothing to `df`. It raises no error either, which makes this one of the easiest pandas mistakes to miss.
 
 Always think before dropping rows. If 40% of your data has a null email, dropping those rows may destroy your dataset. Consider whether the null means "no email" (fill with empty string) or "bad data" (investigate).
 
@@ -100,7 +104,7 @@ Pandas sometimes infers the wrong type, especially from CSV files:
 print(df.dtypes)
 
 # Convert a column to a specific type
-df["age"] = df["age"].astype(int)
+df["age"] = df["age"].astype("Int64")     # whole numbers, missing values allowed
 df["score"] = df["score"].astype(float)
 df["user_id"] = df["user_id"].astype(str)
 
@@ -111,6 +115,11 @@ df["created_at"] = pd.to_datetime(df["created_at"])
 df["created_at"] = pd.to_datetime(df["created_at"], errors="coerce")
 # invalid dates become NaT (Not a Time) instead of raising an exception
 ```
+
+Two traps when a numeric column has gaps:
+
+- **Use `"Int64"`, with a capital I, for whole numbers.** Plain `int` can't represent a missing value, so `astype(int)` stops with an error on the first gap.
+- **Read IDs as text from the start.** Pandas loads a number column with gaps as decimals, so `astype(str)` turns the ID `1001` into `"1001.0"`, and it no longer matches the same ID anywhere else. `pd.read_csv(path, dtype={"user_id": str})` avoids the problem.
 
 ## Renaming and Reordering Columns
 
@@ -186,7 +195,28 @@ def categorize(row):
 df["grade"] = df.apply(categorize, axis=1)
 ```
 
-`.apply()` with a Python function is the most expensive operation in pandas. It iterates row by row under the hood, bypassing the vectorized C code that makes pandas fast. Before reaching for `.apply()`, check whether there's a vectorized alternative: `.str` methods, arithmetic on the whole column, or `np.where()`. On a million rows, the difference between `.apply()` and a vectorized operation can be 100x.
+`.apply()` with a Python function is one of the slowest things you can do in pandas. It calls your function once per value or per row, bypassing the vectorized code that makes pandas fast. Before reaching for it, check whether there's a vectorized alternative: `.str` methods, arithmetic on the whole column, `np.where()` for two outcomes, or `np.select()` for more.
+
+```python
+import numpy as np
+
+# The same two columns, computed all at once
+df["score_grade"] = np.where(df["score"] >= 60, "pass", "fail")
+df["grade"] = np.select(
+    [df["score"] >= 90, df["score"] >= 80],
+    ["A", "B"],
+    default="C",
+)
+```
+
+On a million rows, the gap depends on which kind of `.apply()` you use:
+
+| | With `.apply()` | Vectorized | Difference |
+|---|---|---|---|
+| `score_grade`, one column at a time | 0.13s | 0.006s | about 20x |
+| `grade`, row by row (`axis=1`) | 4.3s | 0.008s | about 500x |
+
+Those are times from pandas 3.1.2 on a cloud machine with 4 vCPUs. The row-by-row version is the one to avoid, because pandas builds a whole new object for every row.
 
 ```python
 # Map values to new values
@@ -214,7 +244,7 @@ summary.columns = ["status", "total_amount"]
 
 ## Merging DataFrames
 
-The pandas equivalent of a SQL JOIN — with one trap that catches almost everyone at least once: if both DataFrames have duplicate keys, `pd.merge()` produces a cartesian product of every matching pair. Three rows with `user_id=1` on the left and four rows with `user_id=1` on the right gives you twelve rows in the output — silently, with no warning. Always check `len(df)` before and after a merge until you're certain the keys are clean.
+The pandas equivalent of a SQL JOIN — with one trap that catches almost everyone at least once: if both DataFrames have duplicate keys, `pd.merge()` produces a cartesian product of every matching pair. Three rows with `user_id=1` on the left and four rows with `user_id=1` on the right gives you twelve rows in the output — silently, with no warning. Check `len(df)` before and after a merge, or have pandas check for you with `validate`.
 
 ```python
 users = pd.read_csv("users.csv")
@@ -225,6 +255,9 @@ merged = pd.merge(orders, users, on="user_id", how="inner")
 
 # Left join (all orders, with user info where available)
 merged = pd.merge(orders, users, on="user_id", how="left")
+
+# Stop with a MergeError if any user_id appears twice in users
+merged = pd.merge(orders, users, on="user_id", how="left", validate="many_to_one")
 
 # Join on columns with different names
 merged = pd.merge(
@@ -299,7 +332,7 @@ print(df.memory_usage(deep=True).sum() / 1_024**2, "MB")
 print(df.memory_usage(deep=True).sort_values(ascending=False))
 ```
 
-`deep=True` counts the actual size of string data, not just pointers. Without it, object columns appear much smaller than they are.
+`deep=True` counts the text itself, not just the pointers to it. That matters on pandas 2, which keeps text in `object` columns: a test column of a million short strings measured 49 MB with `deep=True` and 8 MB without. Pandas 3 stores text in a more compact `str` type and reports its full size either way, 9.5 MB for the same column.
 
 ### Reducing Memory with Downcasting
 
@@ -318,7 +351,7 @@ df["price"]  = pd.to_numeric(df["price"],  downcast="float")
 df["status"] = df["status"].astype("category")
 ```
 
-Categorical encoding is especially effective on columns like `ticker` (10 unique values across 1 million rows): it stores an integer lookup table instead of repeating the string on every row.
+Categorical encoding is especially effective on columns like `ticker`. It stores each distinct value once, plus a small number per row that points to it. With 10 tickers across a million rows, the 9.5 MB column above shrank to about 1 MB.
 
 ### When Pandas Is the Wrong Tool
 

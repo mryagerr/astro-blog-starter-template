@@ -56,7 +56,7 @@ df = pd.read_csv("data/raw/prices.csv")
 df["date"] = pd.to_datetime(df["date"])
 df["close"] = pd.to_numeric(df["close"])
 
-table = pa.Table.from_pandas(df)
+table = pa.Table.from_pandas(df, preserve_index=False)
 pq.write_table(table, "data/parquet/prices.parquet", compression="snappy")
 ```
 
@@ -64,32 +64,48 @@ pq.write_table(table, "data/parquet/prices.parquet", compression="snappy")
 
 ### Partitioned Parquet (for large datasets)
 
-Partition by a column you frequently filter on. Queries that filter on the partition column skip entire directories.
+Partitioning splits one dataset into folders, one for each value of a column. A query that filters on that column skips whole folders.
 
 ```python
-import pyarrow.parquet as pq
 import pyarrow as pa
+import pyarrow.parquet as pq
 
-table = pa.Table.from_pandas(df)
+df["year"] = df["date"].dt.year   # the partition column has to exist before you write
+
+table = pa.Table.from_pandas(df, preserve_index=False)
 
 pq.write_to_dataset(
     table,
-    root_path="data/parquet/prices_partitioned",
-    partition_cols=["year", "ticker"],
+    root_path="data/parquet/prices_by_year",
+    partition_cols=["year"],
+    min_rows_per_group=100_000,
+    basename_template="part-{i}.parquet",
+    existing_data_behavior="delete_matching",
 )
 ```
 
 This creates a directory structure like:
 ```
-prices_partitioned/
+prices_by_year/
   year=2024/
-    ticker=AAPL/
-      part-0.parquet
-    ticker=MSFT/
-      part-0.parquet
+    part-0.parquet
   year=2025/
-    ...
+    part-0.parquet
 ```
+
+The last two settings make the script safe to run again. By default, pyarrow gives every file a random name and leaves the existing files alone, so a second run adds a second copy of the data and every row is counted twice. With `delete_matching`, each run replaces the year folders it writes to. It replaces the whole folder, so write complete years.
+
+`min_rows_per_group` keeps each file in a few large blocks. Without it, the same data came out as 306 tiny blocks per file and took 40% more space.
+
+**Partition by a column with few distinct values.** It's tempting to add `ticker`, since most queries filter on it. This is what happened with the 10 million rows from the [test below](#performance-comparison), which cover 2,000 tickers over 20 years:
+
+| Layout | Files | Size | Time to write | One ticker, one year | Average per ticker since 2024 |
+|---|---|---|---|---|---|
+| One file | 1 | 170 MB | 1.7s | 7 ms | 23 ms |
+| A folder per year | 20 | 218 MB | 1.2s | 3 ms | 7 ms |
+| A folder per year and ticker | 40,000 | 553 MB | about 1 minute | 2.8s | 3.0s |
+
+The query times are medians of five runs, on the same machine as the test below. Splitting by year helped a little. Splitting by ticker as well made both queries hundreds of times slower, including the one that asks for a single ticker, because DuckDB has to work through 40,000 file names before it can read anything. Parquet files already record the lowest and highest value of each column in every block, so a file sorted by ticker lets DuckDB skip to the right rows without a folder for each one.
 
 ## Querying with DuckDB
 
@@ -110,14 +126,14 @@ result = duckdb.sql("""
 print(result)
 ```
 
-`.df()` returns a pandas DataFrame. `.fetchall()` returns a list of tuples. `.arrow()` returns a PyArrow table.
+`.df()` returns a pandas DataFrame. `.fetchall()` returns a list of tuples. `.to_arrow_table()` returns a PyArrow table. (`.arrow()` used to do that too, but in DuckDB 2.0 it returns a reader that hands over the result in batches.)
 
 ### Querying partitioned datasets
 
 ```python
 result = duckdb.sql("""
     SELECT ticker, date, close
-    FROM read_parquet('data/parquet/prices_partitioned/**/*.parquet', hive_partitioning=true)
+    FROM read_parquet('data/parquet/prices_by_year/**/*.parquet', hive_partitioning=true)
     WHERE year = 2025 AND ticker = 'AAPL'
 """).df()
 ```
@@ -135,7 +151,7 @@ df = pd.read_csv("data/raw/prices.csv")
 result = duckdb.sql("SELECT ticker, MAX(close) FROM df GROUP BY ticker").df()
 ```
 
-This avoids loading the data twice. The DataFrame is never copied — DuckDB reads it zero-copy. This is the feature that surprises most pandas users: you can mix in-memory DataFrames and on-disk Parquet files in the same query. Partially processed data in memory, historical data in files — DuckDB treats them as the same thing.
+There is no import step. DuckDB reads the DataFrame where it already sits in memory, instead of loading its own copy first. This is the feature that surprises most pandas users: you can mix in-memory DataFrames and on-disk Parquet files in the same query. Partially processed data in memory, historical data in files — DuckDB treats them as the same thing.
 
 ### Window functions
 
@@ -257,20 +273,19 @@ PARQUET_DIR.mkdir(parents=True, exist_ok=True)
 def convert_csv_to_parquet(csv_path: Path) -> Path:
     """Convert a CSV file to Parquet using DuckDB (fast, low memory)."""
     out_path = PARQUET_DIR / csv_path.with_suffix(".parquet").name
-    duckdb.sql(f"""
-        COPY (SELECT * FROM read_csv_auto('{csv_path}'))
-        TO '{out_path}' (FORMAT PARQUET, COMPRESSION 'snappy')
-    """)
+    duckdb.read_csv(str(csv_path)).write_parquet(str(out_path))
     return out_path
 
 def query_prices(ticker: str, start_date: str) -> pd.DataFrame:
-    return duckdb.sql(f"""
+    return duckdb.execute(
+        """
         SELECT date, open, high, low, close, volume
-        FROM '{PARQUET_DIR}/prices.parquet'
-        WHERE ticker = '{ticker}'
-          AND date >= '{start_date}'
+        FROM read_parquet(?)
+        WHERE ticker = ? AND date >= ?
         ORDER BY date
-    """).df()
+        """,
+        [str(PARQUET_DIR / "prices.parquet"), ticker, start_date],
+    ).df()
 
 if __name__ == "__main__":
     for csv_file in RAW_DIR.glob("*.csv"):
@@ -280,6 +295,8 @@ if __name__ == "__main__":
     df = query_prices("AAPL", "2024-01-01")
     print(df.head())
 ```
+
+The `?` marks are filled in from the list, in order. Don't build the query with an f-string instead. A value with a quote in it, such as `O'X`, breaks the query, and a value typed by someone else can change what the query does.
 
 ## When to Use What
 

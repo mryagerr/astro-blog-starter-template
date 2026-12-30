@@ -2,6 +2,7 @@
 title: 'Pulling Data from REST APIs'
 description: 'Use HTTP requests to fetch structured data from any REST API — including authentication, pagination, rate limiting, and error handling.'
 pubDate: 'Mar 24 2026'
+updatedDate: 'Dec 30 2026'
 heroImage: '/blog-rest-apis.png'
 difficulty: 'low'
 tags: ['collection']
@@ -29,7 +30,7 @@ The `requests` library is the standard Python tool for HTTP:
 ```python
 import requests
 
-response = requests.get("https://api.example.com/users")
+response = requests.get("https://api.example.com/users", timeout=30)
 print(response.status_code)  # 200 = success
 print(response.json())       # parse the JSON body
 ```
@@ -37,12 +38,14 @@ print(response.json())       # parse the JSON body
 Always check the status code before using the response. A `200` means success; `4xx` means your request was wrong; `5xx` means the server had a problem.
 
 ```python
-response = requests.get("https://api.example.com/users")
+response = requests.get("https://api.example.com/users", timeout=30)
 response.raise_for_status()  # raises an exception for 4xx/5xx
 data = response.json()
 ```
 
 `raise_for_status()` is the simplest way to make failures loud rather than silent.
+
+Pass a `timeout` every time, too. `requests` has no default, so if a server accepts the connection and then never answers, your script waits forever without an error. The number is how many seconds the server may stay silent, not a limit on the whole download, so 30 is safe even for large responses.
 
 ## Authentication
 
@@ -52,7 +55,7 @@ Most APIs require authentication. The three most common methods:
 
 ```python
 headers = {"Authorization": "Bearer YOUR_API_KEY"}
-response = requests.get(url, headers=headers)
+response = requests.get(url, headers=headers, timeout=30)
 ```
 
 Some APIs use a custom header name:
@@ -64,13 +67,15 @@ headers = {"X-API-Key": "YOUR_API_KEY"}
 
 ```python
 params = {"api_key": "YOUR_API_KEY", "limit": 100}
-response = requests.get(url, params=params)
+response = requests.get(url, params=params, timeout=30)
 ```
+
+Use this only when the API offers nothing else. The key becomes part of the URL, and URLs end up in logs. They also end up in the message that `raise_for_status()` produces, so one failed request can print your key.
 
 ### HTTP Basic Auth
 
 ```python
-response = requests.get(url, auth=("username", "password"))
+response = requests.get(url, auth=("username", "password"), timeout=30)
 ```
 
 Store credentials in environment variables, never hardcode them:
@@ -99,20 +104,23 @@ def fetch_all_pages(base_url, headers, page_size=100):
         resp = requests.get(
             base_url,
             headers=headers,
-            params={"page": page, "per_page": page_size}
+            params={"page": page, "per_page": page_size},
+            timeout=30,
         )
         resp.raise_for_status()
-        data = resp.json()
+        batch = resp.json().get("results", [])
 
-        batch = data.get("results", [])
+        if not batch:
+            break  # past the last page
         records.extend(batch)
-
-        if len(batch) < page_size:
-            break  # last page
         page += 1
 
     return records
 ```
+
+Stop on an empty page, not on a short one. The tempting check is `len(batch) < page_size`, and it can lose data without any error. Many APIs cap the page size, so a request for 100 records may return 50. The short first page then looks like the last one, and everything after it is dropped.
+
+Some APIs also return a total count or a link to the next page. When yours does, use that to decide when to stop, because a few APIs answer a request past the last page with a `404` instead of an empty list. Either way, compare the number of records you collected with the total the API reports.
 
 ### Cursor-Based Pagination
 
@@ -125,7 +133,7 @@ def fetch_all_cursor(base_url, headers):
 
     while True:
         params = {"cursor": cursor} if cursor else {}
-        resp = requests.get(base_url, headers=headers, params=params)
+        resp = requests.get(base_url, headers=headers, params=params, timeout=30)
         resp.raise_for_status()
         data = resp.json()
 
@@ -148,86 +156,91 @@ def fetch_all_link(start_url, headers):
     url = start_url
 
     while url:
-        resp = requests.get(url, headers=headers)
+        resp = requests.get(url, headers=headers, timeout=30)
         resp.raise_for_status()
         records.extend(resp.json())
 
-        # parse Link header: <https://...?page=2>; rel="next"
-        link = resp.headers.get("Link", "")
-        url = None
-        for part in link.split(","):
-            if 'rel="next"' in part:
-                url = part.split(";")[0].strip().strip("<>")
-                break
+        # requests has already parsed the Link header into resp.links
+        url = resp.links.get("next", {}).get("url")
 
     return records
 ```
 
 ## Rate Limiting
 
-APIs limit how many requests you can make per minute or per day. If you exceed the limit, you get a `429 Too Many Requests` response. Handle it with a retry loop:
+APIs limit how many requests you can make per minute or per day. If you exceed the limit, you get a `429 Too Many Requests` response, often with a `Retry-After` header that says how long to wait. The header comes in two forms: a number of seconds, or a date such as `Wed, 30 Dec 2026 15:30:00 GMT`. Code that assumes a number crashes on the date.
+
+You don't have to write this logic yourself. `requests` is built on a library called `urllib3`, which already handles both forms. Set it up once on a session and use the session for every call:
 
 ```python
-import time
 import requests
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
 
-def get_with_retry(url, headers, max_retries=5):
-    for attempt in range(max_retries):
-        resp = requests.get(url, headers=headers)
+def make_session(headers=None):
+    retry = Retry(
+        total=5,                                     # give up after five retries
+        backoff_factor=1,                            # without Retry-After: 0, 2, 4, 8, 16 seconds
+        status_forcelist=[429, 500, 502, 503, 504],  # temporary problems worth retrying
+    )
+    session = requests.Session()
+    session.headers.update(headers or {})
+    session.mount("https://", HTTPAdapter(max_retries=retry))
+    return session
 
-        if resp.status_code == 429:
-            wait = int(resp.headers.get("Retry-After", 2 ** attempt))
-            print(f"Rate limited. Waiting {wait}s...")
-            time.sleep(wait)
-            continue
-
-        resp.raise_for_status()
-        return resp.json()
-
-    raise Exception(f"Failed after {max_retries} retries")
+session = make_session({"Authorization": f"Bearer {API_KEY}"})
+resp = session.get("https://api.example.com/users", timeout=30)
 ```
 
-Adding a small `time.sleep(0.1)` between every request is good practice even before you hit rate limits: it avoids hammering the server.
+If the server still fails after the fifth retry, you get a `RetryError`. That limit matters. A loop that retries a `429` with no limit can run all night against an API that has blocked you.
+
+The list leaves out `400`, `401`, `403` and `404` on purpose. Those mean the request itself is wrong, and sending it again won't fix it.
+
+Adding a small `time.sleep(0.1)` between requests is good practice even before you hit rate limits: it avoids hammering the server.
 
 ## A Complete Collection Script
 
 Here's a full example that ties everything together:
 
 ```python
-import os
 import csv
+import os
 import time
+from pathlib import Path
+
 import requests
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
 
 API_BASE = "https://api.example.com"
 API_KEY  = os.environ["EXAMPLE_API_KEY"]
-HEADERS  = {"Authorization": f"Bearer {API_KEY}"}
 
-def fetch_records(endpoint, page_size=100):
+def make_session():
+    retry = Retry(total=5, backoff_factor=1, status_forcelist=[429, 500, 502, 503, 504])
+    session = requests.Session()
+    session.headers["Authorization"] = f"Bearer {API_KEY}"
+    session.mount("https://", HTTPAdapter(max_retries=retry))
+    return session
+
+def fetch_records(session, endpoint, page_size=100):
     """Fetch all records from a paginated endpoint."""
     records = []
     page = 1
 
     while True:
-        resp = requests.get(
+        resp = session.get(
             f"{API_BASE}/{endpoint}",
-            headers=HEADERS,
             params={"page": page, "per_page": page_size},
+            timeout=30,
         )
-
-        if resp.status_code == 429:
-            time.sleep(int(resp.headers.get("Retry-After", 5)))
-            continue
-
         resp.raise_for_status()
-        data = resp.json()
-        batch = data.get("results", [])
-        records.extend(batch)
+        batch = resp.json().get("results", [])
 
+        if not batch:
+            break
+        records.extend(batch)
         print(f"  Page {page}: {len(batch)} records")
 
-        if len(batch) < page_size:
-            break
         page += 1
         time.sleep(0.2)  # polite delay
 
@@ -237,24 +250,33 @@ def save_csv(records, path):
     if not records:
         print("No records to save.")
         return
+
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+
+    # Records don't always have the same fields, so collect every name that appears
+    fieldnames = list(dict.fromkeys(key for record in records for key in record))
+
     with open(path, "w", newline="", encoding="utf-8") as f:
-        writer = csv.DictWriter(f, fieldnames=records[0].keys())
+        writer = csv.DictWriter(f, fieldnames=fieldnames)
         writer.writeheader()
         writer.writerows(records)
     print(f"Saved {len(records)} records to {path}")
 
 if __name__ == "__main__":
     print("Fetching users...")
-    users = fetch_records("users")
+    users = fetch_records(make_session(), "users")
     save_csv(users, "data/raw/users.csv")
 ```
+
+Taking the column names from the first record alone is a common shortcut. It fails with a `ValueError` as soon as a later record has a field the first one didn't. Here, a record that lacks a field gets an empty cell instead.
 
 ## Useful Tools for Exploring APIs
 
 Before writing code, explore the API manually:
 
 - **curl**: Quick command-line requests: `curl -H "Authorization: Bearer KEY" https://api.example.com/users`
-- **httpie**: More readable CLI alternative: `http GET api.example.com/users Authorization:"Bearer KEY"`
+- **httpie**: More readable CLI alternative: `http GET https://api.example.com/users Authorization:"Bearer KEY"` (type the `https://`, because without it httpie sends your key over plain HTTP)
 - **Postman / Insomnia**: GUI tools for building and testing requests
 
 ## Next Steps
