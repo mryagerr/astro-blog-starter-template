@@ -57,7 +57,7 @@ These questions feel excessive. They aren't. They are the difference between a m
 
 The most damaging data quality issues are not the ones that produce errors. They are the ones that produce plausible-looking wrong numbers. A `status = 'active'` filter that includes dormant accounts from 2019 will never throw an exception. It will just make your retention metrics look better than they are, and someone will make a business decision based on them.
 
-The best-known example left Earth. In September 1999 NASA lost the [Mars Climate Orbiter](https://www.jpl.nasa.gov/news/mars-climate-orbiter-team-finds-likely-cause-of-loss/), a [$125 million](https://spectrum.ieee.org/why-the-mars-probe-went-off-course) spacecraft, because one team's software reported thruster data in pound-seconds and another team's software read it as newton-seconds. The values were off by a factor of about 4.45, and every one of them was a perfectly valid number. A specification said which unit to use. The file did not follow it, and nobody checked.
+The best-known example left Earth. In September 1999 NASA lost the [Mars Climate Orbiter](https://www.jpl.nasa.gov/news/mars-climate-orbiter-team-finds-likely-cause-of-loss/), a [$125 million](https://spectrum.ieee.org/why-the-mars-probe-went-off-course) spacecraft, because one team's software reported thruster data in pound-seconds and another team's software read it as newton-seconds. The values were off by a factor of about 4.45, and every one of them was a perfectly valid number. A specification said which unit to use. The file did not follow it, and the mismatch was not caught in time.
 
 ## What Happens When You Go to the Gemba
 

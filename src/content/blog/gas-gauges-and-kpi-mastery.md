@@ -128,7 +128,7 @@ Four things about this gauge are worth copying:
 - **The limit has been challenged.** In November 2025 the EPA asked a federal appeals court to strike down its own 2024 standard. In June 2026 [the court upheld it](https://eelp.law.harvard.edu/d-c-circuit-upholds-epas-2024-fine-particulate-matter-standard/). Your thresholds will not go to court, but they should survive someone in the room who wants them moved.
 - **Each color comes with an action.** AirNow publishes [activity guides](https://www.airnow.gov/publications/activity-guides-publications/) that say who should cut back on time outdoors at each level.
 
-It also shows a trap. When a limit moves, history changes color with it. A city whose air stayed exactly the same would have more yellow days after May 2024 than before. If your dashboard counts "days in green", either recalculate the past with the new limit or mark the date on which the limit changed. Otherwise the trend measures your threshold, not your business.
+It also shows a trap. When a limit moves, history changes color with it. A city with some days between 9 and 12 would show more yellow after May 2024 than before, even if its air never changed. If your dashboard counts "days in green", either recalculate the past with the new limit or mark the date on which the limit changed. Otherwise the trend measures your threshold, not your business.
 
 ## Gas Gauges as a Test of KPI Maturity
 
